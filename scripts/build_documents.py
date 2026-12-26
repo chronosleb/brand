@@ -15,7 +15,7 @@ Steps (run in this order when none is named):
             minutes) and the spreadsheet, with python-docx and openpyxl
   cards     writes the business card's two SVGs
   pdf       prints the HTML documents to PDF with headless Chrome
-            (letterhead, certificate, business cards, profile, one-pager)
+            (letterhead, certificate, business cards, one-pager)
   previews  renders the first pages of every document to PNG in
             templates/documents/preview/ (Word files through LibreOffice)
 
@@ -104,31 +104,17 @@ def run(cmd, heavy=False, **kw):
 # The website's own pictures (src/assets/), cropped and compressed for print:
 # about 200 dpi at the size each document uses them.
 
-# {name here: (the website's files in src/assets/work/, how to frame them)}:
-#   None      as it is
-#   (left, top, right, bottom)   this part of it, as shares of its size
-#   "pair"    two pictures side by side: the input, then the result
-#   "cutout"  a transparent model, laid on Day's toned ground
+# {name here: (the website's file in src/assets/work/, the part of it to show)}:
+# the part is (left, top, right, bottom), as shares of its size; None is all of it.
 WORK = {
-    "e-shara": (["e-shara-1.jpg"], None),
-    "pre-university": (["pre-university-1.jpg"], None),
-    "landmine-robot": (["landmine-robot-1.jpg"], (0.22, 0.25, 0.9, 1)),
-    "fpv-drone": (["fpv-drone-1.jpg"], (0, 0.03, 1, 0.8)),
-    "emotion-recognition-autism": (["emotion-recognition-autism-1.jpg"], None),
-    "road-speed-audit": (["road-speed-audit-1.jpg"], None),
-    "rotor-fault-recovery": (["rotor-fault-recovery-1.png"], "cutout"),
-    "imu-bench": (["imu-bench-1.jpg"], (0, 0.2, 1, 0.86)),
-    "star-tracker": (["star-tracker-1.png"], "cutout"),
-    "thermal-super-resolution": (["thermal-super-resolution-1.jpg", "thermal-super-resolution-2.jpg"], "pair"),
-    "aerial-super-resolution": (["aerial-super-resolution-1.jpg", "aerial-super-resolution-2.jpg"], "pair"),
-    "chronos-website": (["chronos-website-1.jpg"], None),
-    "easypid": (["easypid-1.png"], None),
-    "pid-light-tracker": (["pid-light-tracker-1.jpg"], (0, 0.48, 1, 0.96)),
+    "e-shara": ("e-shara-1.jpg", None),
+    "landmine-robot": ("landmine-robot-1.jpg", (0.22, 0.25, 0.9, 1)),
+    "fpv-drone": ("fpv-drone-1.jpg", (0, 0.03, 1, 0.8)),
+    "road-speed-audit": ("road-speed-audit-1.jpg", None),
 }
-STILLS = ["wide-2-commitment", "wide-3-production", "wide-4-society", "wide-0-departure",
-          "wide-1-consumption"]
+STILL = "wide-4-society"  # the one-pager's band
 SLIDE_STILLS = ["wide-3-production", "wide-4-society"]  # the slides' example pictures
-EXHIBITS = {"rover": "#ffffff", "robot": "#ffffff", "glove": C["night-background"]}
+EXHIBITS = {"rover": "#ffffff"}  # the report's figure
 
 
 def photos(website):
@@ -139,55 +125,24 @@ def photos(website):
                              check=True, capture_output=True).stdout
         return Image.open(io.BytesIO(out))
 
-    def listing(folder):
-        out = subprocess.run(["git", "-C", website, "ls-tree", "--name-only",
-                              "origin/development", folder + "/"],
-                             check=True, capture_output=True, text=True).stdout
-        return out.split()
-
     def save_jpeg(image, path, quality=80):
         path.parent.mkdir(parents=True, exist_ok=True)
         image.convert("RGB").save(path, "JPEG", quality=quality, optimize=True, progressive=True)
 
-    # Work: the Work page's pictures.
-    for name, (files, frame) in WORK.items():
-        images = [show(f"src/assets/work/{file}") for file in files]
-        image = images[0]
-        if frame == "pair":
+    # Work: the Work page's pictures, for the one-pager.
+    for name, (file, part) in WORK.items():
+        image = show(f"src/assets/work/{file}")
+        if part:
             w, h = image.size
-            image = Image.new("RGB", (2 * w + 12, h), "#ffffff")
-            for i, part in enumerate(images):
-                image.paste(part.convert("RGB").resize((w, h)), (i * (w + 12), 0))
-        elif frame == "cutout":
-            model = image.convert("RGBA")
-            w, h = model.size
-            ch = round(max(h * 1.16, w * 1.16 / 1.6))
-            image = Image.new("RGB", (round(ch * 1.6), ch), C["day-surface-2"])
-            image.paste(model, ((image.width - w) // 2, (ch - h) // 2), model)
-        elif frame:
-            w, h = image.size
-            image = image.crop(tuple(round(share * side) for share, side in zip(frame, (w, h, w, h))))
+            image = image.crop(tuple(round(share * side) for share, side in zip(part, (w, h, w, h))))
         image.thumbnail((1800, 1400))
         save_jpeg(image, ASSETS / "work" / f"{name}.jpg", 78)
 
-    # Portraits, 4:5: only the people who have one (no placeholders).
-    for path in listing("src/assets/people"):
-        if not re.search(r"\.(jpe?g|png|webp|avif)$", path):
-            continue
-        image = show(path)
-        w, h = image.size
-        if w / h > 0.8:
-            cw = round(h * 0.8)
-            image = image.crop(((w - cw) // 2, 0, (w - cw) // 2 + cw, h))
-        image = image.resize((720, 900), Image.LANCZOS)
-        save_jpeg(image, ASSETS / "people" / (Path(path).stem + ".jpg"), 80)
-
     # The homepage film's stills (the journey) and the 3D exhibits.
-    for still in STILLS:
-        image = show(f"src/assets/journey/stills/{still}.webp")
-        save_jpeg(image, ASSETS / "film" / f"{still[5:]}.jpg", 82)
-        if still in SLIDE_STILLS:
-            save_jpeg(image, ROOT / "templates" / "slides" / "assets" / f"{still[7:]}.jpg", 82)
+    save_jpeg(show(f"src/assets/journey/stills/{STILL}.webp"), ASSETS / "film" / f"{STILL[5:]}.jpg", 82)
+    for still in SLIDE_STILLS:
+        save_jpeg(show(f"src/assets/journey/stills/{still}.webp"),
+                  ROOT / "templates" / "slides" / "assets" / f"{still[7:]}.jpg", 82)
     # The renders are transparent; each is laid on the ground of the page it
     # sits on and saved as JPEG (PDFs keep JPEGs as they are, but re-encode
     # transparent pictures losslessly, which triples their size).
@@ -1436,7 +1391,6 @@ PRINTS = [
      "business-card-sample.pdf"),
     ("business-card.html?name=Rami%20Kronbi&title=Robotics%20%26%20Perception%20Engineer&marks=1",
      "business-card-sample-crop-marks.pdf"),
-    ("company-profile.html", "company-profile.pdf"),
     ("one-pager.html", "one-pager.pdf"),
 ]
 
@@ -1479,8 +1433,6 @@ PREVIEWS = [
     ("minutes-word", "minutes.docx", [1], 640, 1),
     ("certificate", "certificate-sample.pdf", [1], 952, 1),
     ("business-card", "business-card-sample.pdf", [1, 2], 464, 1),
-    ("company-profile", "company-profile.pdf", [1, 2], 464, 1),
-    ("company-profile-pages", "company-profile.pdf", list(range(1, 13)), 300, 1),
     ("one-pager", "one-pager.pdf", [1], 640, 1),
     ("spreadsheet", "spreadsheet.xlsx", [3], 952, 0.5),
 ]

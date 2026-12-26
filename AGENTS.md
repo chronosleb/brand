@@ -64,7 +64,7 @@ colours/       colours.json (source: the team's palette) and colours.css (genera
 fonts/         the web fonts and their licences
 templates/     generated social and banner templates; email-signature.html (by hand)
 templates/slides/      the slide template (.pptx), the HTML deck, AI-BRIEF.md (build_slides.py)
-templates/documents/   letterhead, proposal, report, invoice, certificate, cards, profile (build_documents.py)
+templates/documents/   letterhead, proposal, report, invoice, certificate, cards, one-pager (build_documents.py)
 scripts/       build.py (the logos, icons, colours and templates),
                build_guide.py and guide-template.html (the brand guide),
                check_website.py (the website and the GitHub page still match
@@ -90,6 +90,8 @@ source/        the original raster the logos were traced from
 - Templates only use facts the website already states. Don't invent
   taglines, contact details or claims. E-Shara is in development: never
   "working prototype", never "the first".
+- **The company profile is kept internally:** don't add one to this repo,
+  which is public.
 - Not open source: keep `LICENSE` as it is.
 - CodeRabbit, an AI reviewer, comments on ready pull requests
   (`.coderabbit.yaml`). Address its comments: fix what's right, and reply

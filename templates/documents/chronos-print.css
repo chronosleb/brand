@@ -1,17 +1,17 @@
 /*
  * Chronos print stylesheet: the one look every HTML document in this folder
- * shares (letter, proposal, certificate, business card, company profile,
- * one-pager). A4, the Day palette on white paper, Night only for covers and
- * the card's back. Colours are the team's palette (colours/colours.json);
- * fonts are the website's (fonts/).
+ * shares (letter, proposal, certificate, business card, one-pager). A4, the
+ * Day palette on white paper, Night only for covers and the card's back.
+ * Colours are the team's palette (colours/colours.json); fonts are the
+ * website's (fonts/).
  *
  * Two kinds of page:
  *   - Flowing documents (<body class="doc">): A4 with margins, the contact
  *     line and page numbers in the footer of every page, and a small running
  *     header from page 2. The letterhead's wordmark is on page 1 only.
  *   - Fixed pages (<body class="pages">): each <section class="page"> is one
- *     A4 sheet, edge to edge, laid out by hand (profile, one-pager,
- *     certificate). Named @page sizes cover the landscape and card formats.
+ *     A4 sheet, edge to edge, laid out by hand (one-pager, certificate).
+ *     Named @page sizes cover the landscape and card formats.
  *
  * Print from Chrome or Edge: Print > Save as PDF, Paper A4, Margins Default,
  * Background graphics on. The page sizes and margins below take over.

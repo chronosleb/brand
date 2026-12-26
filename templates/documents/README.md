@@ -1,8 +1,8 @@
 # Chronos documents
 
 Templates for every document Chronos sends or keeps: letters, proposals,
-reports, certificates, business cards, the company profile, memos, minutes
-and spreadsheets. They share one look: white paper in the Day palette, the
+reports, certificates, business cards, a one-pager, memos, minutes and
+spreadsheets. They share one look: white paper in the Day palette, the
 red wordmark on top, Bricolage Grotesque for headlines, Figtree for text, and
 the contact line and page numbers in the footer. Night (dark) is only for
 covers and the back of the business card.
@@ -11,7 +11,7 @@ Every fact in them is the website's own (chronosleb.com: `src/data/` and the
 page headlines of chronosleb/chronos-website). What isn't known yet is in
 `[brackets]`, for the team to fill in.
 
-![The company profile, all twelve pages](preview/company-profile-pages.png)
+The company profile is not in this repo: it is kept internally.
 
 ## What's here
 
@@ -29,12 +29,11 @@ page headlines of chronosleb/chronos-website). What isn't known yet is in
 | [`business-card.html`](business-card.html) | Business cards: type your name, title, phone and email; prints a print-shop PDF, front and back | Chrome or Edge |
 | [`business-card-sample.pdf`](business-card-sample.pdf), [`-crop-marks.pdf`](business-card-sample-crop-marks.pdf) | Samples, without and with crop marks | A print shop |
 | [`business-card-front.svg`](business-card-front.svg), [`-back.svg`](business-card-back.svg) | The card's two sides, to edit in Figma, Inkscape or Illustrator | Design apps |
-| [`company-profile.pdf`](company-profile.pdf) | The company profile (portfolio), 12 pages: who we are, why, what we do, programs, products, selected work, the lab, the team, contact | Email, print, meetings |
 | [`one-pager.pdf`](one-pager.pdf) | Chronos on one page | Events, first emails |
 | [`memo.docx`](memo.docx) | An internal memo | Word, Google Docs |
 | [`minutes.docx`](minutes.docx) | Meeting minutes: details, agenda, decisions, actions | Word, Google Docs |
 | [`spreadsheet.xlsx`](spreadsheet.xlsx) | Internal tables: a branded table to copy, with dates, dollars and Lebanese pounds; a sample; the cell styles | Excel, Google Sheets |
-| `company-profile.html`, `one-pager.html` | The sources of the two PDFs | |
+| `one-pager.html` | The source of the one-pager's PDF | |
 | `chronos-print.css`, `chronos-fill.js` | The look and the typing that every HTML document here shares | |
 | `assets/` | The website's photos and renders, sized for print | |
 | `preview/` | Pictures of each document, for this page and pull requests | |
@@ -161,9 +160,8 @@ On a shared computer, `CHRONOS_RENDER_PREFIX` wraps each Chrome and
 LibreOffice run (the script's docstring has an example).
 
 When the website's words change (the description, services, programs, work
-or team), change the same words in `company-profile.html`, `one-pager.html`,
-`proposal.html`, `certificate.html` and the script's word list at the top,
-then rebuild.
+or team), change the same words in `one-pager.html`, `proposal.html`,
+`certificate.html` and the script's word list at the top, then rebuild.
 
 ## Previews
 
@@ -177,6 +175,5 @@ then rebuild.
 ![Report](preview/report-word.png)
 ![Certificate](preview/certificate.png)
 ![Business card](preview/business-card.png)
-![Company profile](preview/company-profile.png)
 ![One-pager](preview/one-pager.png)
 ![Spreadsheet](preview/spreadsheet.png)

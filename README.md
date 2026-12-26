@@ -200,7 +200,7 @@ them breaks every signature already sent.
   in this repo also has the `chronos-slides` skill.
 - **[`templates/documents/`](templates/documents)**: the letterhead and
   letter, proposal, report, invoice, certificate, business cards, the
-  company profile and one-pager, memo, minutes and a spreadsheet. Fill-in
+  one-pager, memo, minutes and a spreadsheet. Fill-in
   pages print to PDF from the browser; the Word files open in Google Docs.
 
 Each folder's README says how to use and rebuild them. Real invoices are made
