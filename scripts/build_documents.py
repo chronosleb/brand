@@ -7,7 +7,8 @@
                                                        # refresh the photos from the website
 
 Steps (run in this order when none is named):
-  photos    copies the website's photos into templates/documents/assets/,
+  photos    copies the website's photos into templates/documents/assets/
+            (and the slides' two film stills into templates/slides/assets/),
             cropped and compressed (needs --website, a checkout of
             chronosleb/chronos-website; reads its development branch)
   office    writes the Word files (letterhead, proposal, report, memo,
@@ -103,15 +104,31 @@ def run(cmd, heavy=False, **kw):
 # The website's own pictures (src/assets/), cropped and compressed for print:
 # about 200 dpi at the size each document uses them.
 
-WORK_IDS = [
-    "ishara", "pre-university", "landmine-robot", "fpv-drone", "emotion-recognition-autism",
-    "road-speed-audit", "rotor-fault-recovery", "imu-bench", "star-tracker",
-    "thermal-super-resolution", "aerial-super-resolution", "chronos-website", "easypid",
-    "pid-light-tracker",
-]
+# {name here: (the website's files in src/assets/work/, how to frame them)}:
+#   None      as it is
+#   (left, top, right, bottom)   this part of it, as shares of its size
+#   "pair"    two pictures side by side: the input, then the result
+#   "cutout"  a transparent model, laid on Day's toned ground
+WORK = {
+    "e-shara": (["e-shara-1.jpg"], None),
+    "pre-university": (["pre-university-1.jpg"], None),
+    "landmine-robot": (["landmine-robot-1.jpg"], (0.22, 0.25, 0.9, 1)),
+    "fpv-drone": (["fpv-drone-1.jpg"], (0, 0.03, 1, 0.8)),
+    "emotion-recognition-autism": (["emotion-recognition-autism-1.jpg"], None),
+    "road-speed-audit": (["road-speed-audit-1.jpg"], None),
+    "rotor-fault-recovery": (["rotor-fault-recovery-1.png"], "cutout"),
+    "imu-bench": (["imu-bench-1.jpg"], (0, 0.2, 1, 0.86)),
+    "star-tracker": (["star-tracker-1.png"], "cutout"),
+    "thermal-super-resolution": (["thermal-super-resolution-1.jpg", "thermal-super-resolution-2.jpg"], "pair"),
+    "aerial-super-resolution": (["aerial-super-resolution-1.jpg", "aerial-super-resolution-2.jpg"], "pair"),
+    "chronos-website": (["chronos-website-1.jpg"], None),
+    "easypid": (["easypid-1.png"], None),
+    "pid-light-tracker": (["pid-light-tracker-1.jpg"], (0, 0.48, 1, 0.96)),
+}
 STILLS = ["wide-2-commitment", "wide-3-production", "wide-4-society", "wide-0-departure",
           "wide-1-consumption"]
-EXHIBITS = {"rover": "#ffffff", "circuit": "#ffffff", "glove": C["night-background"]}
+SLIDE_STILLS = ["wide-3-production", "wide-4-society"]  # the slides' example pictures
+EXHIBITS = {"rover": "#ffffff", "robot": "#ffffff", "glove": C["night-background"]}
 
 
 def photos(website):
@@ -132,14 +149,26 @@ def photos(website):
         path.parent.mkdir(parents=True, exist_ok=True)
         image.convert("RGB").save(path, "JPEG", quality=quality, optimize=True, progressive=True)
 
-    # Work: the site's cards carry a Night band with the logo along the
-    # bottom (from y = 860 of 1000); the documents set their own captions.
-    for wid in WORK_IDS:
-        image = show(f"src/assets/work/{wid}.jpg")
-        w, h = image.size
-        image = image.crop((0, 0, w, round(h * 0.86)))
-        image.thumbnail((1400, 1400))
-        save_jpeg(image, ASSETS / "work" / f"{wid}.jpg", 78)
+    # Work: the Work page's pictures.
+    for name, (files, frame) in WORK.items():
+        images = [show(f"src/assets/work/{file}") for file in files]
+        image = images[0]
+        if frame == "pair":
+            w, h = image.size
+            image = Image.new("RGB", (2 * w + 12, h), "#ffffff")
+            for i, part in enumerate(images):
+                image.paste(part.convert("RGB").resize((w, h)), (i * (w + 12), 0))
+        elif frame == "cutout":
+            model = image.convert("RGBA")
+            w, h = model.size
+            ch = round(max(h * 1.16, w * 1.16 / 1.6))
+            image = Image.new("RGB", (round(ch * 1.6), ch), C["day-surface-2"])
+            image.paste(model, ((image.width - w) // 2, (ch - h) // 2), model)
+        elif frame:
+            w, h = image.size
+            image = image.crop(tuple(round(share * side) for share, side in zip(frame, (w, h, w, h))))
+        image.thumbnail((1800, 1400))
+        save_jpeg(image, ASSETS / "work" / f"{name}.jpg", 78)
 
     # Portraits, 4:5: only the people who have one (no placeholders).
     for path in listing("src/assets/people"):
@@ -157,6 +186,8 @@ def photos(website):
     for still in STILLS:
         image = show(f"src/assets/journey/stills/{still}.webp")
         save_jpeg(image, ASSETS / "film" / f"{still[5:]}.jpg", 82)
+        if still in SLIDE_STILLS:
+            save_jpeg(image, ROOT / "templates" / "slides" / "assets" / f"{still[7:]}.jpg", 82)
     # The renders are transparent; each is laid on the ground of the page it
     # sits on and saved as JPEG (PDFs keep JPEGs as they are, but re-encode
     # transparent pictures losslessly, which triples their size).
