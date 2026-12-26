@@ -160,8 +160,8 @@ it.
 | `social-post-1080x1080` | 1080 × 1080 | Instagram, LinkedIn and X posts |
 | `linkedin-page-cover-1584x268` | 1584 × 268 | The Chronos LinkedIn company page's cover: LinkedIn's exact shape (as 1128 × 191) at the largest size it keeps, so its cropper changes nothing |
 | `linkedin-banner-1584x396` | 1584 × 396 | A team member's personal LinkedIn profile banner |
-| `x-header-1500x500` | 1500 × 500 | The X (Twitter) header: large text right of the round profile picture; X shows it about 600 px wide and may crop 60 px top and bottom |
-| `facebook-cover-1702x630` | 1702 × 630 | The Facebook page cover (twice 851 × 315; phones crop the sides) |
+| `x-header-1500x500` | 1500 × 500 | The X (Twitter) header: large text right of the round profile picture; X shows it about 600 px wide and may crop 60 px top and bottom, or 125 px at each side |
+| `facebook-cover-1702x630` | 1702 × 630 | The Facebook page cover (twice 851 × 315; Facebook also crops it to 16:9 from the left, so the text stays in the left two thirds) |
 | `youtube-banner-2560x1440` | 2560 × 1440 | The YouTube channel banner; the text stays in the middle 1546 × 423 that every device shows |
 | `github-banner-1280x400` | 1280 × 400 | The GitHub organisation page |
 | `github-social-preview-1280x640` | 1280 × 640 | A repo's preview picture (the repo's Settings > Social preview) |

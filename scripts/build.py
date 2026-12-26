@@ -317,27 +317,33 @@ TEMPLATES = {
     # LinkedIn company page cover, at the largest size LinkedIn keeps
     # (1584 wide) and exactly its shape (5.9 : 1, as 1128 x 191), so its
     # cropper changes nothing. Shown about 790 px wide on a desktop, with the
-    # page's logo over the bottom-left quarter: the text sits to the right of
-    # it, large. (linkedin-banner-1584x396 is for personal profiles.)
+    # page's logo over the bottom-left quarter. On a phone the logo reaches
+    # further, to 480 of these pixels (checked 2026-12-26): the text sits to
+    # the right of that, large. (linkedin-banner-1584x396 is for personal
+    # profiles.)
     "linkedin-page-cover-1584x268": lambda: page(
         1584, 268,
-        label(440, 70, 24) + headline(440, 96, 112),
+        label(504, 70, 24) + headline(504, 96, 112),
         "Chronos LinkedIn page cover",
     ),
     # X (Twitter) header, at X's size. X shows it about 600 px wide (2.5
-    # times smaller), with the round profile picture over the bottom-left,
-    # and may crop 60 px off the top and bottom: large text, to the right of
-    # the picture, inside the middle 380 px.
+    # times smaller), with the round profile picture over the bottom-left. It
+    # may crop 60 px off the top and bottom (its help page), or show the
+    # header as 5:2 and crop 125 px off each side (seen 2026-12-26, computer
+    # and phone): large text, to the right of the picture, inside the middle
+    # 380 px and clear of the last 125.
     "x-header-1500x500": lambda: page(
         1500, 500,
-        label(468, 154, 26) + headline(468, 190, 148),
+        label(484, 156, 24) + headline(484, 190, 148),
         "Chronos X header",
     ),
-    # Facebook page cover, at twice 851 x 315. Phones crop the sides, so
-    # everything sits in the middle.
+    # Facebook page cover, at twice 851 x 315. Facebook also shows it as 16:9
+    # and as 2.4:1, keeping the left side (its help page, 2026-12-26): the
+    # text sits where a 16:9 crop shows it from the left or from the middle
+    # (291 to 1120), above the profile picture.
     "facebook-cover-1702x630": lambda: page(
         1702, 630,
-        label(476, 210, 24) + headline(476, 250, 136),
+        label(330, 210, 22) + headline(330, 246, 136),
         "Chronos Facebook cover",
     ),
     # YouTube channel banner. Only the middle 1546 x 423 shows on every
