@@ -3,8 +3,10 @@
     python3 scripts/check_website.py                     # the website's development branch, from GitHub
     python3 scripts/check_website.py --ref main          # what's live
     python3 scripts/check_website.py --website ../website  # a local checkout, as it is on disk
+    python3 scripts/check_website.py --github            # also the organisation's GitHub page
 
-It checks three things, and exits with 1 if any differs:
+It checks three things, and with --github a fourth, and exits with 1 if any
+differs:
 
 1. Colours: every colour the website's stylesheets set (the redesign's
    tokens and rules, and the rover story's mapping) is one of the colours in
@@ -13,6 +15,9 @@ It checks three things, and exits with 1 if any differs:
    is in logo/svg/ here, the same file.
 3. Fonts: every font the website's stylesheets load is in fonts/ here, the
    same file.
+4. GitHub page (--github): the banner and logo on github.com/chronosleb
+   (profile/assets/ in chronosleb/.github) are this kit's files. They're
+   copied there by hand after a change here is merged.
 
 When it fails, change whichever side is wrong: the website, or this kit
 (then run scripts/build.py). Standard library only.
@@ -34,8 +39,30 @@ STYLESHEETS = ["src/styles/redesign/redesign.css", "src/styles/redesign/rover.cs
 FONT_RULES = ["src/styles/redesign/fonts.css", "src/styles/fonts.css"]
 LOGOS = "src/assets/brand"
 NAMED = {"white": "#ffffff", "black": "#000000"}
+# Grounds that continue a picture's own backdrop on the website: they match the
+# picture, and aren't brand colours. {colour: where}
+PICTURE_GROUNDS = {
+    "#c9cbcd": ".work-cover: the studio grey of the Work page's cover picture",
+    "#c6d2d8": ".work-vis.ground: the lower end of the ground under cut-out models",
+}
+# The GitHub page's pictures, and the kit's files they're copies of.
+GITHUB = "chronosleb/.github"
+GITHUB_COPIES = {
+    "profile/assets/banner.png": "templates/github-banner-1280x400.png",
+    "profile/assets/banner.svg": "templates/github-banner-1280x400.svg",
+    "profile/assets/logo.png": "logo/icons/avatar-dark-1024.png",
+    "profile/assets/logo.svg": "logo/icons/avatar-dark.svg",
+}
 # Properties where black only darkens or masks what's under it.
 SHADE = re.compile(r"shadow|mask|filter")
+
+
+def get(url):
+    request = urllib.request.Request(url)
+    if os.environ.get("GITHUB_TOKEN") and url.startswith("https://api.github.com/"):
+        request.add_header("Authorization", f"Bearer {os.environ['GITHUB_TOKEN']}")
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return response.read()
 
 
 def reader(args):
@@ -43,13 +70,6 @@ def reader(args):
     if args.website:
         base = Path(args.website)
         return (lambda path: (base / path).read_bytes()), (lambda path: sorted(p.name for p in (base / path).iterdir()))
-
-    def get(url):
-        request = urllib.request.Request(url)
-        if os.environ.get("GITHUB_TOKEN") and url.startswith("https://api.github.com/"):
-            request.add_header("Authorization", f"Bearer {os.environ['GITHUB_TOKEN']}")
-        with urllib.request.urlopen(request, timeout=30) as response:
-            return response.read()
 
     def fetch(path):
         return get(f"https://raw.githubusercontent.com/{REPO}/{args.ref}/{path}")
@@ -103,9 +123,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--ref", default="development", help="the website's branch or tag on GitHub (default: development)")
     parser.add_argument("--website", help="a local checkout of the website, read as it is on disk")
+    parser.add_argument("--github", action="store_true", help="also check the banner and logo on github.com/chronosleb")
     args = parser.parse_args()
     read, listing = reader(args)
-    where = args.website or f"{REPO}@{args.ref}"
+    where = f"the website ({args.website or f'{REPO}@{args.ref}'})"
 
     palette = {v["hex"].lower(): k for k, v in json.loads((ROOT / "colours" / "colours.json").read_text())["colours"].items()}
     problems = []
@@ -113,7 +134,7 @@ def main():
     # 1. Colours
     for sheet in STYLESHEETS:
         for colour, written, line in colours_in(read(sheet).decode()):
-            if colour not in palette:
+            if colour not in palette and colour not in PICTURE_GROUNDS:
                 problems.append(f"colour  {sheet}:{line}  {written} is not in colours/colours.json")
 
     # 2. Logos: every SVG in the website's brand folder, under the same name here.
@@ -139,12 +160,19 @@ def main():
             elif read(f"src/assets/fonts/{name}") != kit_font.read_bytes():
                 problems.append(f"font    {name} differs between the website and fonts/")
 
+    # 4. The GitHub page
+    if args.github:
+        for copy, original in GITHUB_COPIES.items():
+            if get(f"https://raw.githubusercontent.com/{GITHUB}/main/{copy}") != (ROOT / original).read_bytes():
+                problems.append(f"github  {GITHUB}/{copy} differs from {original}: copy it there")
+        where += f" and {GITHUB}"
+
     if problems:
-        print(f"The brand kit and the website ({where}) differ:\n")
+        print(f"The brand kit and {where} differ:\n")
         print("\n".join(problems))
         print("\nFix whichever side is wrong; for the kit, edit its sources and run scripts/build.py.")
         return 1
-    print(f"The website ({where}) uses only the kit's colours, logos and fonts.")
+    print(f"The brand kit and {where} match: colours, logos and fonts.")
     return 0
 
 

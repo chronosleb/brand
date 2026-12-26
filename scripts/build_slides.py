@@ -843,7 +843,7 @@ EXAMPLES = {
             ph={13: ["PROGRAM 01 · PRE-UNIVERSITY PROGRAM"], 0: [["Explore your ", (EM, "future"), "."]],
                 1: ["Discover engineering through a hands-on project combining programming, design, electronics, "
                     "and robotics."],
-                14: ["Grades 11–12 · Two months"]},
+                14: ["Grades 11–12 · 10 sessions"]},
         ),
         "section": dict(
             ph={14: ["02"], 0: ["Services"],
@@ -909,7 +909,7 @@ EXAMPLES = {
             ph={13: ["PROGRAMS"], 0: [["A program for every ", (EM, "stage"), "."]]},
             table=[
                 ("", "PROGRAM", "FOR", "DURATION"),
-                ("01", "Pre-University Program", "Grades 11–12", "2 months"),
+                ("01", "Pre-University Program", "Grades 11–12", "10 sessions"),
                 ("02", "Applied Skills Training", "University students & recent graduates", "2–3 months per module"),
                 ("03", "Product Development", "University teams & Chronos-initiated development teams",
                  "Project development"),
