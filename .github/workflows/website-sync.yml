@@ -1,6 +1,7 @@
-# Check the website still uses this kit's colours, logos and fonts
-# (scripts/check_website.py), on each pull request that touches them and every
-# Monday, so a change on one side that wasn't made on the other shows up.
+# Check the website still uses this kit's colours, logos and fonts, and the
+# organisation's GitHub page its banner and logo (scripts/check_website.py),
+# on each pull request that touches them and every Monday, so a change on one
+# side that wasn't made on the other shows up.
 name: website-sync
 
 on:
@@ -18,6 +19,8 @@ on:
       - fonts/**
       - logo/svg/**
       - scripts/check_website.py
+      - templates/github-banner-1280x400.*
+      - logo/icons/avatar-dark*
   schedule:
     - cron: "17 6 * * 1" # Mondays, 06:17 UTC
   workflow_dispatch:
@@ -38,6 +41,8 @@ jobs:
         with:
           persist-credentials: false
       - name: Compare with the website's development branch
-        run: python3 scripts/check_website.py --ref development
+        # The GitHub page's banner and logo are copied from here once a change
+        # is merged, so a pull request doesn't check them.
+        run: python3 scripts/check_website.py --ref development ${{ github.event_name != 'pull_request' && '--github' || '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }} # lists the website's logo folder without the anonymous rate limit
