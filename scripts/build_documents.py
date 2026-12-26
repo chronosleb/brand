@@ -104,31 +104,24 @@ def run(cmd, heavy=False, **kw):
 # The website's own pictures (src/assets/), cropped and compressed for print:
 # about 200 dpi at the size each document uses them.
 
-# {name here: (the website's files in src/assets/work/, how to frame them)}:
-#   None      as it is
-#   (left, top, right, bottom)   this part of it, as shares of its size
-#   "pair"    two pictures side by side: the input, then the result
-#   "cutout"  a transparent model, laid on Day's toned ground
-WORK = {
-    "e-shara": (["e-shara-1.jpg"], None),
-    "pre-university": (["pre-university-1.jpg"], None),
-    "landmine-robot": (["landmine-robot-1.jpg"], (0.22, 0.25, 0.9, 1)),
-    "fpv-drone": (["fpv-drone-1.jpg"], (0, 0.03, 1, 0.8)),
-    "emotion-recognition-autism": (["emotion-recognition-autism-1.jpg"], None),
-    "road-speed-audit": (["road-speed-audit-1.jpg"], None),
-    "rotor-fault-recovery": (["rotor-fault-recovery-1.png"], "cutout"),
-    "imu-bench": (["imu-bench-1.jpg"], (0, 0.2, 1, 0.86)),
-    "star-tracker": (["star-tracker-1.png"], "cutout"),
-    "thermal-super-resolution": (["thermal-super-resolution-1.jpg", "thermal-super-resolution-2.jpg"], "pair"),
-    "aerial-super-resolution": (["aerial-super-resolution-1.jpg", "aerial-super-resolution-2.jpg"], "pair"),
-    "chronos-website": (["chronos-website-1.jpg"], None),
-    "easypid": (["easypid-1.png"], None),
-    "pid-light-tracker": (["pid-light-tracker-1.jpg"], (0, 0.48, 1, 0.96)),
-}
-STILLS = ["wide-2-commitment", "wide-3-production", "wide-4-society", "wide-0-departure",
-          "wide-1-consumption"]
+# The Work page's pictures (src/assets/work/), under the website's names.
+WORK = [
+    "cover.jpg", "e-shara-1.jpg", "pre-university-1-tile.jpg",
+    "landmine-robot-1.jpg", "landmine-robot-2.jpg", "emotion-recognition-autism-1.jpg",
+    "fpv-drone-1.jpg", "fpv-drone-2.jpg", "road-speed-audit-1.jpg", "rotor-fault-recovery-1.png",
+    "imu-bench-1.jpg", "star-tracker-1.png", "pid-light-tracker-1.jpg", "pid-light-tracker-2.jpg",
+    "aerial-super-resolution-1.jpg", "aerial-super-resolution-2.jpg",
+    "thermal-super-resolution-1.jpg", "thermal-super-resolution-2.jpg", "intrusion-detection-1.jpg",
+    "chronos-website-1.jpg", "easypid-1.png", "ministry-case-management-1.jpg", "touch-chatbot-1.jpg",
+    "cabbis-1.jpg",
+]
+WIDEST = {"cover.jpg": 2100, "e-shara-1.jpg": 2100}  # pixels, for pictures as wide as the page; else 1600
+STILL = "wide-4-society"  # the profile's last page and the one-pager's band
 SLIDE_STILLS = ["wide-3-production", "wide-4-society"]  # the slides' example pictures
-EXHIBITS = {"rover": "#ffffff", "robot": "#ffffff", "glove": C["night-background"]}
+# The website's 3D exhibits, and the ground each is laid on.
+GROUND = C["day-surface-2"]
+EXHIBITS = {"software": GROUND, "mechanism": GROUND, "robot": GROUND, "print": GROUND, "line": GROUND, "glove": GROUND,
+            "lab": GROUND, "rover": "#ffffff"}
 
 
 def photos(website):
@@ -149,26 +142,20 @@ def photos(website):
         path.parent.mkdir(parents=True, exist_ok=True)
         image.convert("RGB").save(path, "JPEG", quality=quality, optimize=True, progressive=True)
 
-    # Work: the Work page's pictures.
-    for name, (files, frame) in WORK.items():
-        images = [show(f"src/assets/work/{file}") for file in files]
-        image = images[0]
-        if frame == "pair":
-            w, h = image.size
-            image = Image.new("RGB", (2 * w + 12, h), "#ffffff")
-            for i, part in enumerate(images):
-                image.paste(part.convert("RGB").resize((w, h)), (i * (w + 12), 0))
-        elif frame == "cutout":
-            model = image.convert("RGBA")
-            w, h = model.size
-            ch = round(max(h * 1.16, w * 1.16 / 1.6))
-            image = Image.new("RGB", (round(ch * 1.6), ch), C["day-surface-2"])
-            image.paste(model, ((image.width - w) // 2, (ch - h) // 2), model)
-        elif frame:
-            w, h = image.size
-            image = image.crop(tuple(round(share * side) for share, side in zip(frame, (w, h, w, h))))
-        image.thumbnail((1800, 1400))
-        save_jpeg(image, ASSETS / "work" / f"{name}.jpg", 78)
+    def on(ground, image):
+        """A transparent picture laid on a colour: PDFs keep JPEGs as they are,
+        but re-encode transparent pictures losslessly, which triples their size."""
+        image = image.convert("RGBA")
+        flat = Image.new("RGB", image.size, ground)
+        flat.paste(image, mask=image.getchannel("A"))
+        return flat
+
+    # Work: the page crops them (object-position); cut-out models get Day's toned ground.
+    for file in WORK:
+        image = on(GROUND, show(f"src/assets/work/{file}"))
+        widest = WIDEST.get(file, 1600)
+        image.thumbnail((widest, widest))
+        save_jpeg(image, ASSETS / "work" / f"{Path(file).stem}.jpg", 80)
 
     # Portraits, 4:5: only the people who have one (no placeholders).
     for path in listing("src/assets/people"):
@@ -182,21 +169,13 @@ def photos(website):
         image = image.resize((720, 900), Image.LANCZOS)
         save_jpeg(image, ASSETS / "people" / (Path(path).stem + ".jpg"), 80)
 
-    # The homepage film's stills (the journey) and the 3D exhibits.
-    for still in STILLS:
-        image = show(f"src/assets/journey/stills/{still}.webp")
-        save_jpeg(image, ASSETS / "film" / f"{still[5:]}.jpg", 82)
-        if still in SLIDE_STILLS:
-            save_jpeg(image, ROOT / "templates" / "slides" / "assets" / f"{still[7:]}.jpg", 82)
-    # The renders are transparent; each is laid on the ground of the page it
-    # sits on and saved as JPEG (PDFs keep JPEGs as they are, but re-encode
-    # transparent pictures losslessly, which triples their size).
+    # The homepage film's stills and the 3D exhibits.
+    save_jpeg(show(f"src/assets/journey/stills/{STILL}.webp"), ASSETS / "film" / f"{STILL[5:]}.jpg", 82)
+    for still in SLIDE_STILLS:
+        save_jpeg(show(f"src/assets/journey/stills/{still}.webp"),
+                  ROOT / "templates" / "slides" / "assets" / f"{still[7:]}.jpg", 82)
     for name, ground in EXHIBITS.items():
-        image = show(f"src/assets/exhibits/stills/{name}.webp").convert("RGBA")
-        image.thumbnail((1200, 1200))
-        flat = Image.new("RGB", image.size, ground)
-        flat.paste(image, mask=image.getchannel("A"))
-        save_jpeg(flat, ASSETS / "renders" / f"{name}.jpg", 88)
+        save_jpeg(on(ground, show(f"src/assets/exhibits/stills/{name}.webp")), ASSETS / "renders" / f"{name}.jpg", 88)
     print("photos: assets/ refreshed from", website)
 
 # --- Word ------------------------------------------------------------------
