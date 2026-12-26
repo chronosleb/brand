@@ -17,9 +17,9 @@ uses:
 | `figtree-latin.woff2` | Figtree, variable: weight 400–800 | Text and labels | Copyright 2022 The Figtree Project Authors ([erikdkennedy/figtree](https://github.com/erikdkennedy/figtree)) |
 | `newsreader-italic-latin.woff2` | Newsreader Italic, variable: weight 400–500; basic Latin and quotes | One word in a headline | Copyright 2020 The Newsreader Project Authors ([productiontype/Newsreader](https://github.com/productiontype/Newsreader)) |
 
-**The first site's type**, still used by the Pre-University Program's rover
-story. Don't use them for anything new. These are byte-identical copies of the
-files Google Fonts serves:
+**The first site's type**, no longer the brand's: here only because the
+website's older style sheets still load them. Don't use them for anything new.
+These are byte-identical copies of the files Google Fonts serves:
 
 | File | Font | Copyright | Source |
 | --- | --- | --- | --- |

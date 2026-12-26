@@ -6,17 +6,17 @@ we publish matches.
 
 ![Chronos](templates/link-preview-1200x630.png)
 
+**New here? Read the [brand guide](Chronos-brand-guide.pdf)** (PDF, 13 pages):
+the logo, the colours, the type and how they look together.
+
 ## Open decisions
 
-These are for the team to settle. Until then, the kit uses what the website
-uses.
+For the team to settle. Until then, the kit uses what the website uses.
 
-1. **One logo.** This kit uses the red CHRONOS wordmark with the gear "O" (the
-   website's). The amber hourglass on the GitHub organisation was generated
-   and isn't the brand; it's being replaced with the gear.
-2. **The original vector files.** The SVGs here were traced from the website's
-   2170 px PNG (`source/`), as close as a trace gets (98% overlap). If the
-   designer has the original SVG, PDF or AI file, it should replace them.
+1. **The original vector files.** The SVGs here were traced from the website's
+   first logo, a 2170 px PNG (`source/`), as close as a trace gets (98%
+   overlap). If the designer has the original SVG, PDF or AI file, it should
+   replace them.
 
 ## The name
 
@@ -130,9 +130,9 @@ To install them on your laptop, download them from Google Fonts:
 [Newsreader](https://fonts.google.com/specimen/Newsreader). The web versions
 the website uses are in [`fonts/`](fonts).
 
-Space Grotesk and DM Mono, the first site's fonts, are still in `fonts/`
-because the Pre-University Program's rover story uses them. Don't use them
-for anything new.
+Space Grotesk and DM Mono, the first site's fonts, are still in `fonts/` only
+because the website's older style sheets still load them. They aren't the
+brand's type: don't use them for anything new.
 
 ## Templates
 
@@ -219,6 +219,9 @@ python3 scripts/build.py
   team's palette), the fonts, and the template designs in `scripts/build.py`.
 - **Generated** (don't edit by hand): the other SVGs and every PNG,
   `colours/colours.css`, and the images in `templates/`.
+- **The brand guide:** after that, `python3 scripts/build_guide.py` prints
+  `Chronos-brand-guide.pdf` from the kit's own files (it needs Chrome). Its
+  pages are in that script, their styles in `scripts/guide-template.html`.
 - **Written by hand:** `templates/email-signature.html` (the three signature
   styles are in its script).
 - **Needs:** `rsvg-convert` (`sudo apt install librsvg2-bin`, or
@@ -230,7 +233,9 @@ python3 scripts/build.py
 ## Keeping the kit and the website in step
 
 The website and this kit share the palette, the fonts and the logos, and
-neither should drift from the other:
+neither should drift from the other. The organisation's
+[GitHub page](https://github.com/chronosleb) shows copies of this kit's banner
+and logo:
 
 - **A change on one side comes with the same change on the other**, in the
   same week: a new colour in the website's palette (the tokens at the top of
@@ -246,11 +251,20 @@ neither should drift from the other:
   python3 scripts/check_website.py               # the website's development branch
   python3 scripts/check_website.py --ref main    # what's live
   python3 scripts/check_website.py --website ../website  # a local checkout
+  python3 scripts/check_website.py --github      # and the GitHub page's banner and logo
   ```
 
   GitHub runs it on each pull request here and every Monday
   (`.github/workflows/website-sync.yml`). When it fails, fix whichever side is
   wrong.
+- **The GitHub page's pictures are copies** (`profile/assets/` in
+  [chronosleb/.github](https://github.com/chronosleb/.github)). When the
+  GitHub banner or the dark avatar changes here, copy them there too: after
+  the merge, and every Monday, the check fails until they match.
+- **The documents repeat the website's facts** (programs, projects, people).
+  No check compares those: when they change on the website, change them in
+  `templates/documents/` and `templates/slides/` too, and refresh the photos
+  (see [`templates/documents/`](templates/documents)).
 
 Changes go through a pull request, like every chronosleb repo: see the
 [contributing guide](https://github.com/chronosleb/.github/blob/main/CONTRIBUTING.md).
