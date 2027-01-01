@@ -8,7 +8,7 @@
   The Chronos business card, ready for a print shop: 85 × 55 mm, with 3 mm
   of bleed on every side (the PDF's pages are 91 × 61 mm), the text inside
   a 4 mm safe margin. Page 1 is the front (your details, on white), page 2
-  the back (the gear on Night).
+  the back (the red table, with the wordmark on the red).
 
   Open it in Chrome or Edge, click the outlined text to type your name,
   title, phone and email, then Print > Save as PDF with Margins None and
@@ -52,7 +52,7 @@
      safe area at 7 mm). */
   .front {
     background: #fff;
-    color: var(--ink);
+    color: var(--head);
   }
 
   .front .wordmark {
@@ -66,13 +66,13 @@
     position: absolute;
     left: 7.5mm;
     right: 7.5mm;
-    top: 29mm;
+    top: 27.4mm;
   }
 
   .front .name {
     margin: 0;
-    font: 800 12pt/1 var(--display);
-    letter-spacing: -0.025em;
+    font: 800 15pt/1 var(--display);
+    letter-spacing: -0.033em;
     white-space: nowrap;
   }
 
@@ -89,7 +89,7 @@
     right: 7.5mm;
     top: 43.6mm;
     margin: 0;
-    border-top: 0.35pt solid var(--rule);
+    border-top: 0.75pt solid var(--head);
   }
 
   .front .contacts {
@@ -110,29 +110,19 @@
     color: var(--muted);
   }
 
-  /* Back: Night, the white gear, the address of the website. */
-  .back {
-    background: var(--night);
-  }
-
-  .back .gear {
+  /* Back: the red table, the wordmark and the website's address on the red. */
+  .back .wordmark {
     position: absolute;
-    left: 50%;
-    top: 26.4mm;
-    width: 15.6mm;
-    transform: translate(-50%, -50%);
+    left: 7.5mm;
+    bottom: 8mm;
+    width: 34mm;
   }
 
   .back .web {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 46.6mm;
-    text-align: center;
-    font: 800 5.2pt/1 var(--text);
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--night-muted);
+    right: 7.5mm;
+    bottom: 8.7mm;
+    font: 700 7pt/1 var(--text);
   }
 
   /* Crop marks (optional): the page grows by 7 mm a side, and hairlines
@@ -263,8 +253,9 @@
   </section>
 
   <section class="sheet-card" aria-label="Back">
-    <div class="face back">
-      <img class="gear" src="../../logo/svg/chronos-mark-white.svg" alt="Chronos">
+    <div class="face back red-table">
+      <img class="shot" src="assets/table/card.jpg" alt="">
+      <img class="wordmark" src="../../logo/svg/chronos-wordmark-cream.svg" alt="Chronos">
       <div class="web">chronosleb.com</div>
     </div>
     <i class="guide trim"></i><i class="guide safe"></i>
