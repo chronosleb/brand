@@ -51,6 +51,7 @@ colours, logos and fonts (`scripts/check_website.py`).
 | Rebuild every generated file | `python3 scripts/build.py` |
 | Rebuild the slide and document templates | `python3 scripts/build_slides.py`, `python3 scripts/build_documents.py` (also need `pip install python-pptx python-docx openpyxl`, LibreOffice and Chrome for the previews; see each folder's README) |
 | Rebuild the brand guide PDF | `python3 scripts/build_guide.py` (after `build.py`; needs Chrome) |
+| Rebuild the email signature's picture | `python3 scripts/build_signature.py --website ../website` (changes the emails already sent, too) |
 | Check the website matches the kit | `python3 scripts/check_website.py` (`--ref main` for what's live, `--website ../website` for a local checkout, `--github` for the GitHub page's banner and logo too) |
 | **Before every push** | `python3 scripts/build.py`, look at the changed PNGs, then `python3 scripts/check_website.py` |
 
@@ -63,10 +64,12 @@ logo/png/      generated PNGs; logo/icons/: generated avatars and icons
 colours/       colours.json (source: the team's palette) and colours.css (generated)
 fonts/         the web fonts and their licences
 templates/     generated social and banner templates; email-signature.html (by hand)
+               and its picture (build_signature.py), which sent emails load: never move it
 templates/slides/      the slide template (.pptx), the HTML deck, AI-BRIEF.md (build_slides.py)
 templates/documents/   letterhead, proposal, report, invoice, certificate, cards, one-pager (build_documents.py)
 scripts/       build.py (the logos, icons, colours and templates),
                build_guide.py and guide-template.html (the brand guide),
+               build_signature.py (the email signature's picture),
                check_website.py (the website and the GitHub page still match
                the kit), trace.py (traced the logos)
 source/        the original raster the logos were traced from
