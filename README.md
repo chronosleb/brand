@@ -175,21 +175,24 @@ square post.
 ### Email signature
 
 Open [`templates/email-signature.html`](templates/email-signature.html) in a
-browser (download it, or open your clone's copy), type in your name, role and
-contacts, and copy the signature into your mail app. The page has the steps
-for Gmail, Outlook, Apple Mail and Thunderbird. Nothing you type leaves your
-browser.
+browser (your clone's copy, so it finds its fonts). It opens with the team's
+signature, for team@chronosleb.com; change the name, the line under it and the
+email to make your own. Then copy it into your mail app: the page has the
+steps for Gmail, Outlook, Apple Mail and Thunderbird. Nothing you type leaves
+your browser.
 
-| Style | Looks like | Good for |
-|---|---|---|
-| **Gear** | The red gear beside your name and a red rule; contacts on two lines | New emails: compact, with the logo |
-| **Wordmark** | The CHRONOS wordmark first, then your details with spaced capital labels | When you want the logo up front; the tallest |
-| **Type only** | CHRONOS in spaced red letters, no pictures | Replies and forwards: nothing to load, the same in every app |
+| Signature | Looks like |
+|---|---|
+| **For new emails** | The wordmark beside the website's long red table, then the name and the contacts |
+| **For replies** | A red line, the name and the contacts; no picture, so long conversations don't repeat it |
 
-A good pair is **Gear** for new emails and **Type only** for replies (Gmail
-and Outlook let you set one for each). The logos load from this repo's
-`logo/png/` on GitHub, so keep those files where they are: renaming or moving
-them breaks every signature already sent.
+![The picture in the signature](templates/email-signature-table.jpg)
+
+The picture loads from this repo on GitHub, so keep
+`templates/email-signature-table.jpg` where it is: renaming or moving it breaks
+every signature already sent, and replacing it changes them. The signatures
+from before January 2027 load `chronos-mark-red-256.png` and
+`chronos-wordmark-red-600w.png` from `logo/png/` in the same way.
 
 ### Slides and documents
 
@@ -222,8 +225,9 @@ python3 scripts/build.py
 - **The brand guide:** after that, `python3 scripts/build_guide.py` prints
   `Chronos-brand-guide.pdf` from the kit's own files (it needs Chrome). Its
   pages are in that script, their styles in `scripts/guide-template.html`.
-- **Written by hand:** `templates/email-signature.html` (the three signature
-  styles are in its script).
+- **Written by hand:** `templates/email-signature.html` (the two signatures are
+  in its script). Its picture comes from the website's first screen:
+  `python3 scripts/build_signature.py --website ../website`.
 - **Needs:** `rsvg-convert` (`sudo apt install librsvg2-bin`, or
   `brew install librsvg`) and Python 3 with `pip install pillow fonttools brotli`.
   `scripts/check_website.py` needs only Python 3.
