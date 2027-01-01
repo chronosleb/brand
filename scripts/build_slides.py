@@ -3,10 +3,11 @@
     python3 scripts/build_slides.py              # the .pptx
     python3 scripts/build_slides.py --previews   # and templates/slides/preview/
 
-The .pptx is a real template: two slide masters, Chronos Night (the dark look)
-and Chronos Day (the light one), each with its own theme (the palette's
+The .pptx is a real template: two slide masters, Chronos Night (dark slides)
+and Chronos Day (light ones), each with its own theme (the palette's
 colours, Bricolage Grotesque for headings and Figtree for text) and the same
-twelve layouts, named "Night · Title", "Day · Title" and so on. Every layout
+twelve layouts. The cover and the closing lie on the red table, and a section
+opens on plain red, in both. The layouts are named "Night · Title", "Day · Title" and so on. Every layout
 has real placeholders, so a new slide from the layout menu works in
 PowerPoint, Keynote and Google Slides, and the file holds one example slide
 per layout. Google Slides opens the same file (Drive > Upload > Open with
@@ -14,8 +15,9 @@ Google Slides), so the layouts stick to what it keeps: placeholders, plain
 rectangles, solid fills and PNG logos.
 
 Sources (edit these): colours/colours.json, the logos in logo/, the fonts in
-fonts/, the example pictures in templates/slides/assets/ (stills from the
-homepage film), and the layouts and example slides below.
+fonts/, templates/red-table.png, the example pictures in
+templates/documents/assets/work/ (the website's), and the layouts and example
+slides below.
 
 Generated (don't edit by hand): templates/slides/chronos-slides.pptx and
 templates/slides/preview/. Written by hand: everything else in
@@ -24,7 +26,7 @@ templates/slides/ (the HTML deck, the AI brief, the README).
 Needs: Python 3 with python-pptx, Pillow, fontTools and brotli
 (pip install python-pptx pillow fonttools brotli) and rsvg-convert.
 --previews also needs LibreOffice (soffice), pdftoppm (poppler-utils) and the
-three fonts installed, or LibreOffice draws the slides in other fonts.
+two fonts installed, or LibreOffice draws the slides in other fonts.
 """
 
 import argparse
@@ -39,8 +41,6 @@ import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from fontTools.ttLib import TTFont
-from fontTools.varLib import instancer
 from PIL import Image
 from pptx import Presentation
 from pptx.enum.shapes import PP_PLACEHOLDER
@@ -50,6 +50,8 @@ from pptx.opc.package import Part
 from pptx.opc.packuri import PackURI
 from pptx.oxml import parse_xml
 from pptx.parts.slide import SlideLayoutPart, SlideMasterPart
+
+from build import picture  # a part of the red table
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "templates" / "slides"
@@ -65,17 +67,17 @@ NS = (
     'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"'
 )
 LANG = "en-GB"
-HEAD = "Bricolage Grotesque"  # headlines: bold, tight, sentence case
-TEXT = "Figtree"  # text, and small labels in spaced capitals
-SERIF = "Newsreader"  # one word in a headline, italic and red
+HEAD = "Bricolage Grotesque"  # headlines: bold, tight, sentence case, never italic
+TEXT = "Figtree"  # text, and everything small
+CREAM = C["cream"]  # words on the red table
 
 # --- The grid ----------------------------------------------------------------
 # A 16:9 slide, 13.333 x 7.5 in, drawn in pixels of a 1280 x 720 slide (one px
 # is 9525 EMU). Twelve columns of 64 px with 32 px gutters between 80 px
-# margins; the label line on top at 64 px, the footer row at 648-680 px.
+# margins; the title on top at 60 px, the footer row at 648-680 px.
 W, H = 1280, 720
 M = 80
-TOP = 64
+TOP = 60
 FOOT = 648
 
 
@@ -94,16 +96,10 @@ def span(n):
 
 
 # --- The two looks --------------------------------------------------------------
-# Night: the website's dark look (the navbar, the film and the footer); the
-# white wordmark. Day: the light look; the red wordmark. The theme slots mean
+# Night: dark slides, with the white wordmark. Day: light ones, with the red
+# wordmark. The theme slots mean
 # the same in both: background 1 is the page, text 1 the text, background 2
 # the surface (cards), text 2 the muted text.
-
-
-def blend(fg, bg, alpha):
-    f = [int(fg[i : i + 2], 16) for i in (1, 3, 5)]
-    b = [int(bg[i : i + 2], 16) for i in (1, 3, 5)]
-    return "#" + "".join(f"{round(alpha * x + (1 - alpha) * y):02x}" for x, y in zip(f, b))
 
 
 LOOKS = {
@@ -113,15 +109,12 @@ LOOKS = {
         surface=C["night-surface"],
         surface2=C["night-surface-2"],
         rule=C["night-border"],
+        head=C["day-surface"],  # titles, big numbers and the rules under them
         text=C["night-text"],
         muted=C["night-muted"],
         red_text=C["night-red-text"],
-        box=C["night-red-deep"],  # the headline's red box: white text on it
         accent=C["night-accent"],
         wordmark="white",
-        # The faint gear behind the cover, as on the square social post:
-        # Chronos Red at 14 % on Night (blended, so no transparency is needed).
-        gear=blend(C["red"], C["night-background"], 0.14),
         theme=dict(
             dk1=C["night-background"], lt1=C["night-text"], dk2=C["night-surface"], lt2=C["night-muted"],
             accent1=C["red"], accent2=C["night-secondary"], accent3=C["night-accent"], accent4=C["steel"],
@@ -137,13 +130,12 @@ LOOKS = {
         surface=C["day-surface"],
         surface2=C["day-surface-2"],
         rule=C["day-border"],
+        head=C["night-background"],
         text=C["day-text"],
         muted=C["day-muted"],
         red_text=C["day-red-text"],
-        box=C["day-red-text"],
         accent=C["day-accent"],
         wordmark="red",
-        gear=blend(C["red"], C["day-background"], 0.08),
         theme=dict(
             dk1=C["day-text"], lt1=C["day-background"], dk2=C["day-muted"], lt2=C["day-surface"],
             accent1=C["red"], accent2=C["day-secondary"], accent3=C["day-accent"], accent4=C["steel"],
@@ -153,7 +145,8 @@ LOOKS = {
         clrmap='bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2"',
     ),
 }
-WHITE = C["day-surface"]  # #ffffff: text on the red box
+WHITE = C["day-surface"]  # #ffffff: text on red
+RED_GROUND = C["day-red-text"]  # #9c3231: a section's ground
 
 
 def hexv(colour):
@@ -162,55 +155,52 @@ def hexv(colour):
 
 # --- Text styles ---------------------------------------------------------------
 # Sizes in points (a 1280 px slide is 960 pt wide). Headlines are Bricolage
-# Grotesque bold, set tight (-0.03 em, as the website's -0.035 em); labels are
-# Figtree bold capitals spaced 0.14 em, after a small Chronos Red square, as on
-# the social templates.
+# Grotesque bold, set tight (-0.033 em, as on the website); everything small is
+# Figtree in sentence case: no labels in capitals.
 
 STYLES = {
-    # name: font, size, bold, colour key, line spacing, tracking (em), caps
-    "cover": (HEAD, 60, True, "text", 0.9, -0.03, False),
-    "section": (HEAD, 54, True, "text", 0.9, -0.03, False),
-    "statement": (HEAD, 54, True, "text", 0.92, -0.03, False),
-    "title": (HEAD, 38, True, "text", 0.95, -0.025, False),
-    "number": (HEAD, 64, True, "text", 0.9, -0.03, False),
-    "boxnum": (HEAD, 40, True, "white", 0.9, 0, False),
-    "subhead": (HEAD, 20, True, "text", 1.0, -0.015, False),
-    "quote": (HEAD, 32, True, "text", 1.02, -0.02, False),
-    "kicker": (TEXT, 10.5, True, "muted", 1.0, 0.14, True),
-    "lead": (TEXT, 16, False, "muted", 1.35, 0, False),
-    "body": (TEXT, 17, False, "text", 1.35, 0, False),
-    "column": (TEXT, 15, False, "text", 1.4, 0, False),
-    "small": (TEXT, 14, False, "muted", 1.4, 0, False),
-    "label": (TEXT, 14, True, "text", 1.2, 0, False),
-    "caption": (TEXT, 12.5, False, "muted", 1.4, 0, False),
-    "meta": (TEXT, 11, True, "muted", 1.2, 0.04, False),
-    "stepnum": (TEXT, 11, True, "red_text", 1.0, 0.14, False),
-    "footer": (TEXT, 8.5, True, "muted", 1.0, 0.14, True),
-    "contact": (TEXT, 15, True, "text", 1.3, 0, False),
+    # name: font, size, bold, colour key, line spacing, tracking (em)
+    "cover": (HEAD, 72, True, "cream", 0.84, -0.033),
+    "covertext": (TEXT, 18, True, "cream", 1.25, 0),
+    "section": (HEAD, 88, True, "white", 0.84, -0.033),
+    "sectionnum": (HEAD, 44, True, "white", 0.9, -0.033),
+    "sectiontext": (TEXT, 18, True, "white", 1.3, 0),
+    "statement": (HEAD, 76, True, "head", 0.84, -0.033),
+    "title": (HEAD, 46, True, "head", 0.86, -0.033),
+    "number": (HEAD, 80, True, "head", 0.9, -0.033),
+    "subhead": (HEAD, 20, True, "head", 1.0, -0.02),
+    "quote": (HEAD, 46, True, "head", 0.9, -0.033),
+    "lead": (TEXT, 16, False, "muted", 1.35, 0),
+    "body": (TEXT, 18, False, "text", 1.3, 0),
+    "column": (TEXT, 15.5, False, "text", 1.35, 0),
+    "small": (TEXT, 14, False, "muted", 1.4, 0),
+    "label": (TEXT, 15, True, "head", 1.2, 0),
+    "caption": (TEXT, 13, False, "muted", 1.4, 0),
+    "stepnum": (HEAD, 20, True, "red_text", 1.0, -0.02),
+    "footer": (TEXT, 10, True, "muted", 1.0, 0),
+    "contact": (TEXT, 15, True, "cream", 1.3, 0),
 }
 
 
 def colour_of(look, key):
-    return WHITE if key == "white" else look[key]
+    return {"white": WHITE, "cream": CREAM}.get(key) or look[key]
 
 
 def rpr(look, name, tag="a:defRPr", colour=None, size=None):
-    font, base, bold, ckey, _, track, caps = STYLES[name]
+    font, base, bold, ckey, _, track = STYLES[name]
     size = size or base
     attrs = f'lang="{LANG}" ' if tag == "a:rPr" else ""
     attrs += f'sz="{round(size * 100)}" b="{int(bold)}" i="0"'
     if track:
         attrs += f' spc="{round(track * size * 100)}"'
-    if caps:
-        attrs += ' cap="all"'
     fill = hexv(colour or colour_of(look, ckey))
     return f'<{tag} {attrs}><a:solidFill><a:srgbClr val="{fill}"/></a:solidFill><a:latin typeface="{font}"/></{tag}>'
 
 
-def ppr(look, name, level=1, align="l", after=0, before=0, bullet=None, marl=0, indent=0, size=None):
+def ppr(look, name, level=1, align="l", after=0, before=0, bullet=None, marl=0, indent=0, size=None, colour=None):
     """A lstStyle level: paragraph spacing, an optional bullet, the run style.
     bullet: (character, colour, size %)."""
-    _, _, _, _, line, _, _ = STYLES[name]
+    line = STYLES[name][4]
     if bullet:
         char, colour, percent = bullet
         bu = (
@@ -224,14 +214,12 @@ def ppr(look, name, level=1, align="l", after=0, before=0, bullet=None, marl=0, 
         f'<a:lnSpc><a:spcPct val="{round(line * 100000)}"/></a:lnSpc>'
         f'<a:spcBef><a:spcPts val="{round(before * 100)}"/></a:spcBef>'
         f'<a:spcAft><a:spcPts val="{round(after * 100)}"/></a:spcAft>'
-        f"{bu}{rpr(look, name, size=size)}</a:lvl{level}pPr>"
+        f"{bu}{rpr(look, name, size=size, colour=colour)}</a:lvl{level}pPr>"
     )
 
 
 def lst(look, name, align="l"):
-    """The lstStyle of a placeholder in one style. Labels get the red square."""
-    if name == "kicker":
-        return ppr(look, name, align=align, bullet=("■", C["red"], 115), marl=22, indent=-22)
+    """The lstStyle of a placeholder in one style."""
     if name == "body":
         # First level: paragraphs. Second: an en-dash list in muted colour.
         # Third: smaller.
@@ -246,20 +234,19 @@ def lst(look, name, align="l"):
 
 # --- Paragraphs and runs ---------------------------------------------------------
 # Text is a list of paragraphs; a paragraph is a string, or a list of strings
-# and ("em", word) pairs (the red Newsreader italic word), optionally with
+# and ("red", word) pairs (the one red word of a title), optionally with
 # ("lvl", n) first for a list level.
 
 
 def runs(look, para, size=None):
     out = []
     for part in para:
-        if isinstance(part, tuple) and part[0] == "em":
-            # The one red word: Newsreader italic, regular weight, in the
-            # look's red text colour, untracked.
+        if isinstance(part, tuple) and part[0] == "red":
+            # The one red word: the same letters in the look's red text colour.
             out.append(
-                f'<a:r><a:rPr lang="{LANG}" b="0" i="1" spc="0" dirty="0">'
+                f'<a:r><a:rPr lang="{LANG}" dirty="0">'
                 f'<a:solidFill><a:srgbClr val="{hexv(look["red_text"])}"/></a:solidFill>'
-                f'<a:latin typeface="{SERIF}"/></a:rPr><a:t>{escape(part[1])}</a:t></a:r>'
+                f'</a:rPr><a:t>{escape(part[1])}</a:t></a:r>'
             )
         else:
             # A line break (Shift+Enter) where the text has "\n".
@@ -379,102 +366,32 @@ class Tree:
 # --- Pictures ----------------------------------------------------------------------
 
 WORDMARK_RATIO = 1919.0 / 511.75  # the wordmark's viewBox
-MARK_RATIO = 497.0 / 511.75
 
 
-def render_svg(svg_text, path, width=None, height=None):
-    args = ["rsvg-convert"]
-    if width:
-        args += ["-w", str(width)]
-    if height:
-        args += ["-h", str(height)]
-    png = subprocess.run(args, input=svg_text.encode(), capture_output=True, check=True).stdout
-    path.write_bytes(png)
-
-
-def mark_svg(colour):
-    svg = (ROOT / "logo" / "svg" / "chronos-mark-red.svg").read_text()
-    return svg.replace(f'fill="{C["red"]}"', f'fill="{colour}"')
-
-
-# The big faint gear on the cover and the closing: centred at (1150, 384),
-# 700 px high, so it leaves the slide on the right and at the bottom. Saved
-# cropped to the slide, so nothing hangs off it.
-GEAR = dict(cx=1150, cy=384, h=700)
-
-
-def gear_box():
-    gh = GEAR["h"]
-    gw = gh * MARK_RATIO
-    left, top = GEAR["cx"] - gw / 2, GEAR["cy"] - gh / 2
-    x0, y0, x1, y1 = max(0, left), max(0, top), min(W, left + gw), min(H, top + gh)
-    return (left, top, gw, gh), (x0, y0, x1 - x0, y1 - y0)
+# Where the red table sits on a slide: (scale, left, top), slide pixels per unit
+# of the picture and the point of it in the corner (see build.py).
+COVER = (0.95, 640, 318)
 
 
 def make_pictures(tmp):
     """The pictures the layouts and examples use: {key: path}."""
+    work = ROOT / "templates" / "documents" / "assets" / "work"
     pics = {
         "wordmark-white": ROOT / "logo" / "png" / "chronos-wordmark-white-1200w.png",
         "wordmark-red": ROOT / "logo" / "png" / "chronos-wordmark-red-1200w.png",
-        "production": ASSETS / "production.jpg",
-        "society": ASSETS / "society.jpg",
+        "wordmark-cream": ROOT / "logo" / "png" / "chronos-wordmark-cream-1200w.png",
+        "drone": work / "fpv-drone.jpg",
+        "robot": work / "landmine-robot.jpg",
     }
-    (full_left, full_top, gw, gh), (x0, y0, w, h) = gear_box()
-    scale = 2  # twice the slide's pixels
-    for key, look in LOOKS.items():
-        big = tmp / f"gear-{key}-full.png"
-        render_svg(mark_svg(look["gear"]), big, height=round(gh * scale))
-        im = Image.open(big)
-        crop = im.crop((round((x0 - full_left) * scale), round((y0 - full_top) * scale),
-                        round((x0 - full_left + w) * scale), round((y0 - full_top + h) * scale)))
-        pics[f"gear-{key}"] = tmp / f"gear-{key}.png"
-        crop.save(pics[f"gear-{key}"], optimize=True)
-        # A stand-in portrait for the People example: the surface, with the
-        # gear in the border colour. Replace it with a photo.
-        pw, ph = 512, 576
-        gear_h = 150
-        gear_w = gear_h * MARK_RATIO
-        gear_path = re.search(r' d="([^"]+)"', mark_svg(look["rule"])).group(1)
-        portrait = (
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="{pw}" height="{ph}" viewBox="0 0 {pw} {ph}">'
-            f'<rect width="{pw}" height="{ph}" fill="{look["surface"] if key == "night" else look["surface2"]}"/>'
-            f'<path transform="translate({(pw - gear_w) / 2:.1f} {(ph - gear_h) / 2:.1f}) scale({gear_h / 511.75:.5f})" '
-            f'fill="{look["rule"]}" fill-rule="evenodd" d="{gear_path}"/></svg>'
-        )
-        pics[f"portrait-{key}"] = tmp / f"portrait-{key}.png"
-        render_svg(portrait, pics[f"portrait-{key}"], width=pw)
+    pics["table"] = tmp / "table.jpg"
+    picture(W, H, COVER, scale=2).save(pics["table"], "JPEG", quality=82, subsampling=0, optimize=True)
     return pics
-
-
-# --- The red box ----------------------------------------------------------------------
-# The homepage's headline, "Build it here", white on a red box, signs off the
-# closing slide. The box is drawn to the words' width, measured in Bricolage
-# Grotesque bold (the weight PowerPoint and Google Slides use), untracked so
-# it fits in apps that drop letter spacing.
-
-SIGN_OFF = "Build it here"
-BOX_PT = 54
-
-
-def box_width(text, size_px):
-    font = TTFont(ROOT / "fonts" / "bricolage-grotesque-latin.woff2")
-    font = instancer.instantiateVariableFont(font, {"wght": 700, "opsz": 96})
-    cmap, hmtx = font.getBestCmap(), font["hmtx"]
-    units = sum(hmtx[cmap[ord(ch)]][0] for ch in text)
-    return units * size_px / font["head"].unitsPerEm
 
 
 # --- The layouts ------------------------------------------------------------------------
 # Each layout is a function (tree, look, pics) that adds its shapes. Placeholder
-# indexes: 13 the label (kicker) on top, 14 onwards the layout's own; 11 the
-# footer text, 12 the slide number.
-
-KICKER = 13
-
-
-def kicker(t, look, box=None, prompt="SECTION LABEL"):
-    t.placeholder(look, "body", KICKER, "Label", box or (M, TOP - 4, span(10), 24), "kicker", prompt,
-                  anchor="ctr", autofit=False)
+# indexes: 0 the title, 14 onwards the layout's own; 11 the footer text, 12 the
+# slide number.
 
 
 def footer(t, look, pics, number_right=1200, text=True):
@@ -483,52 +400,52 @@ def footer(t, look, pics, number_right=1200, text=True):
     t.picture(pics[f"wordmark-{look['wordmark']}"], (M, FOOT, ww, ww / WORDMARK_RATIO), "Chronos wordmark", "Chronos")
     if text:
         t.placeholder(look, "ftr", 11, "Footer", (col(6), FOOT, number_right - 48 - col(6), 32), "footer",
-                      "CHRONOSLEB.COM", anchor="ctr", align="r", autofit=False)
+                      "chronosleb.com", anchor="ctr", align="r", autofit=False)
     t.placeholder(look, "sldNum", 12, "Slide number", (number_right - 40, FOOT, 40, 32), "footer", "",
                   anchor="ctr", align="r", autofit=False)
 
 
 def title_ph(t, look, box=None, prompt="Slide title in sentence case"):
-    t.placeholder(look, "title", 0, "Title", box or (M, 112, span(10), 104), "title", prompt)
+    t.placeholder(look, "title", 0, "Title", box or (M, TOP, span(11), 124), "title", prompt)
 
 
 def lay_cover(t, look, pics):
-    t.picture(pics[f"gear-{look['key']}"], gear_box()[1], "Gear", "")
-    t.picture(pics[f"wordmark-{look['wordmark']}"], (M, TOP, 176, 176 / WORDMARK_RATIO), "Chronos wordmark", "Chronos")
-    kicker(t, look, (M, 292, span(8), 24), "LEBANESE ENGINEERING LAB AND STARTUP INCUBATOR")
-    t.placeholder(look, "ctrTitle", 0, "Title", (M, 328, span(9), 184), "cover", "Presentation title in sentence case")
-    t.placeholder(look, "subTitle", 1, "Subtitle", (M, 532, span(7), 52), "lead",
-                  "One line that says what this deck is for.")
-    t.placeholder(look, "body", 14, "Presenter and date", (M, FOOT, span(6), 32), "meta", "Presenter name · Date",
-                  anchor="ctr", autofit=False)
+    t.picture(pics["table"], (0, 0, W, H), "The red table", "")
+    t.placeholder(look, "ctrTitle", 0, "Title", (56, 300, 1168, 190), "cover", "Title of the talk")
+    t.placeholder(look, "subTitle", 1, "Subtitle", (62, 504, span(8), 62), "covertext",
+                  "One line that says what this deck is for")
+    t.picture(pics["wordmark-cream"], (62, 628, 190, 190 / WORDMARK_RATIO), "Chronos wordmark", "Chronos")
+    t.placeholder(look, "body", 14, "Presenter and date", (col(6), 636, 1224 - col(6), 36), "covertext",
+                  "Presenter, date", anchor="ctr", align="r", autofit=False)
 
 
 def lay_section(t, look, pics):
-    t.placeholder(look, "body", 14, "Section number", (M, 196, 112, 96), "boxnum", "01", anchor="ctr",
-                  fill=look["box"], align="ctr", autofit=False)
-    t.placeholder(look, "title", 0, "Section title", (M, 324, span(10), 168), "section", "Section title")
-    t.placeholder(look, "body", 15, "Section summary", (M, 512, span(7), 72), "lead",
+    t.rect((0, 0, W, H), RED_GROUND, "Red ground")
+    t.placeholder(look, "body", 14, "Section number", (M, TOP, 160, 64), "sectionnum", "1", autofit=False)
+    t.placeholder(look, "title", 0, "Section title", (M, 240, span(12), 220), "section", "Section title", anchor="b")
+    t.placeholder(look, "body", 15, "Section summary", (M, 488, span(8), 90), "sectiontext",
                   "One line on what this section covers.")
-    footer(t, look, pics)
+    ww = 120
+    t.picture(pics["wordmark-white"], (M, FOOT, ww, ww / WORDMARK_RATIO), "Chronos wordmark", "Chronos")
+    t.placeholder(look, "sldNum", 12, "Slide number", (1160, FOOT, 40, 32), "footer", "", anchor="ctr", align="r",
+                  autofit=False, lst_xml=ppr(look, "footer", align="r", colour=WHITE))
 
 
 def lay_title_text(t, look, pics):
-    kicker(t, look)
-    title_ph(t, look, (M, 112, span(5), 420), "Slide title in sentence case")
-    t.placeholder(look, "body", 1, "Text", (col(6), 118, span(6), 470), "body",
+    title_ph(t, look, (M, TOP, span(5) + 32, 420))
+    t.placeholder(look, "body", 1, "Text", (col(6), TOP + 8, span(6), 520), "body",
                   ["Text in Figtree. A few short lines, one idea per slide.", [("lvl", 1), "A list item"],
                    [("lvl", 1), "Another list item"]])
     footer(t, look, pics)
 
 
 def lay_two_columns(t, look, pics):
-    kicker(t, look)
     title_ph(t, look)
     for i, x in enumerate((M, 688)):
-        t.rect((x, 280, 512, 1), look["rule"])
-        t.placeholder(look, "body", 14 + 2 * i, f"Column {i + 1} heading", (x, 300, 512, 32), "subhead",
+        t.rect((x, 264, 512, 2), look["head"])
+        t.placeholder(look, "body", 14 + 2 * i, f"Column {i + 1} heading", (x, 288, 512, 36), "subhead",
                       "Column heading", autofit=False)
-        t.placeholder(look, "body", 15 + 2 * i, f"Column {i + 1} text", (x, 348, 512, 250), "column",
+        t.placeholder(look, "body", 15 + 2 * i, f"Column {i + 1} text", (x, 340, 512, 260), "column",
                       "A few lines of text for this column.")
     footer(t, look, pics)
 
@@ -536,111 +453,84 @@ def lay_two_columns(t, look, pics):
 def lay_picture(t, look, pics):
     t.placeholder(look, "pic", 14, "Picture", (640, 0, 640, 720), "caption", "Picture", fill=look["surface"],
                   anchor="ctr", align="ctr")
-    kicker(t, look, (M, TOP - 4, span(5), 24))
-    title_ph(t, look, (M, 112, span(5), 280), "Slide title in sentence case")
+    title_ph(t, look, (M, TOP, span(5) + 32, 300))
     t.placeholder(look, "body", 1, "Text", (M, 392, span(5), 200), "small",
                   "A few lines about the picture.", anchor="b")
     footer(t, look, pics, number_right=560, text=False)
 
 
 def lay_statement(t, look, pics):
-    kicker(t, look)
-    t.placeholder(look, "title", 0, "Statement", (M, 168, span(10), 384), "statement",
-                  [["One big line, with one ", ("em", "word"), " in red."]], anchor="ctr")
+    t.placeholder(look, "title", 0, "Statement", (M, TOP, span(12), 528), "statement",
+                  [["One big line, with one ", ("red", "word"), " in red."]], anchor="ctr")
     footer(t, look, pics)
 
 
 def lay_numbers(t, look, pics):
-    kicker(t, look)
     title_ph(t, look)
     for i in range(3):
         x = col(4 * i)
-        t.rect((x, 288, span(4), 1), look["rule"])
-        t.placeholder(look, "body", 14 + 3 * i, f"Number {i + 1}", (x, 308, span(4), 100), "number", "00",
+        t.rect((x, 264, span(4), 2), look["head"])
+        t.placeholder(look, "body", 14 + 3 * i, f"Number {i + 1}", (x, 284, span(4), 122), "number", "00",
                       autofit=False)
-        t.placeholder(look, "body", 15 + 3 * i, f"Number {i + 1} label", (x, 424, span(4), 26), "label",
+        t.placeholder(look, "body", 15 + 3 * i, f"Number {i + 1} label", (x, 424, span(4), 28), "label",
                       "What the number counts", autofit=False)
-        t.placeholder(look, "body", 16 + 3 * i, f"Number {i + 1} note", (x, 456, span(4), 130), "caption",
+        t.placeholder(look, "body", 16 + 3 * i, f"Number {i + 1} note", (x, 458, span(4), 130), "caption",
                       "A short note: where it comes from.")
     footer(t, look, pics)
 
 
 def lay_steps(t, look, pics):
-    kicker(t, look)
     title_ph(t, look)
-    t.rect((M, 316, span(12), 1), look["rule"])
+    t.rect((M, 264, span(12), 2), look["head"])
     for i in range(4):
         x = col(3 * i)
-        t.placeholder(look, "body", 14 + 3 * i, f"Step {i + 1} number", (x, 280, span(3), 22), "stepnum",
-                      f"{i + 1:02d}", anchor="b", autofit=False)
-        t.placeholder(look, "body", 15 + 3 * i, f"Step {i + 1} title", (x, 340, span(3), 60), "subhead",
+        t.placeholder(look, "body", 14 + 3 * i, f"Step {i + 1} number", (x, 288, span(3), 32), "stepnum",
+                      f"{i + 1}", autofit=False)
+        t.placeholder(look, "body", 15 + 3 * i, f"Step {i + 1} title", (x, 332, span(3), 62), "subhead",
                       "Step title", autofit=False)
-        t.placeholder(look, "body", 16 + 3 * i, f"Step {i + 1} text", (x, 410, span(3), 180), "small",
+        t.placeholder(look, "body", 16 + 3 * i, f"Step {i + 1} text", (x, 402, span(3), 190), "small",
                       "One or two short lines.")
     footer(t, look, pics)
 
 
 def lay_people(t, look, pics):
-    kicker(t, look)
-    title_ph(t, look, (M, 112, span(10), 64))
+    title_ph(t, look, (M, TOP, span(12), 64))
     for i in range(4):
         x = col(3 * i)
-        t.placeholder(look, "pic", 14 + 3 * i, f"Portrait {i + 1}", (x, 212, span(3), 288), "caption", "Portrait",
+        t.rect((x, 160, span(3), 2), look["head"])
+        t.placeholder(look, "body", 15 + 3 * i, f"Name {i + 1}", (x, 176, span(3), 28), "label", "Name Surname",
+                      autofit=False)
+        t.placeholder(look, "body", 16 + 3 * i, f"Title {i + 1}", (x, 206, span(3), 44), "caption", "Title",
+                      autofit=False)
+        t.placeholder(look, "pic", 14 + 3 * i, f"Portrait {i + 1}", (x, 260, span(3), 352), "caption", "Portrait",
                       fill=look["surface"], anchor="ctr", align="ctr")
-        t.placeholder(look, "body", 15 + 3 * i, f"Name {i + 1}", (x, 516, span(3), 24), "label", "Name Surname",
-                      autofit=False)
-        t.placeholder(look, "body", 16 + 3 * i, f"Title {i + 1}", (x, 544, span(3), 44), "caption", "Title",
-                      autofit=False)
     footer(t, look, pics)
 
 
 def lay_quote(t, look, pics):
-    kicker(t, look)
-    # The opening quotation mark: Newsreader italic, in the look's red.
-    t.xml.append(
-        f'<p:sp><p:nvSpPr><p:cNvPr id="{t.sid()}" name="Quotation mark"/><p:cNvSpPr txBox="1"/><p:nvPr userDrawn="1"/></p:nvSpPr>'
-        f'<p:spPr>{t.xfrm((M - 6, 100, 120, 100))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>'
-        f'<p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t"><a:noAutofit/></a:bodyPr><a:lstStyle/>'
-        f'<a:p><a:pPr><a:lnSpc><a:spcPct val="100000"/></a:lnSpc></a:pPr><a:r><a:rPr lang="{LANG}" sz="10000" b="0" i="1">'
-        f'<a:solidFill><a:srgbClr val="{hexv(look["red_text"])}"/></a:solidFill><a:latin typeface="{SERIF}"/></a:rPr>'
-        f"<a:t>“</a:t></a:r></a:p></p:txBody></p:sp>"
-    )
     # The quote is the slide's title, so the outline and accessibility
     # checkers see it.
-    t.placeholder(look, "title", 0, "Quote", (M, 224, span(10), 224), "quote",
-                  "A short quote, in the speaker’s own words.")
-    t.placeholder(look, "body", 14, "Name", (M, 480, span(6), 24), "label", "Name Surname", autofit=False)
-    t.placeholder(look, "body", 15, "Title", (M, 508, span(6), 24), "caption", "Title, organisation", autofit=False)
+    t.placeholder(look, "title", 0, "Quote", (M, TOP, span(12), 390), "quote",
+                  "“A short quote, in the speaker’s own words.”")
+    t.placeholder(look, "body", 14, "Name", (M, 492, span(6), 28), "label", "Name Surname", autofit=False)
+    t.placeholder(look, "body", 15, "Title", (M, 522, span(6), 28), "caption", "Title, organisation", autofit=False)
     footer(t, look, pics)
 
 
 def lay_title_only(t, look, pics):
-    kicker(t, look)
     title_ph(t, look)
     footer(t, look, pics)
 
 
-CONTACTS = [
-    ("EMAIL", "team@chronosleb.com"),
-    ("PHONE", "+961 71 170 226"),
-    ("WEBSITE", "chronosleb.com"),
-    ("ADDRESS", "VFWM+H44, Makdisi, Beirut"),
-]
+CONTACTS = ["team@chronosleb.com", "+961 71 170 226", "chronosleb.com", "VFWM+H44, Makdisi, Beirut"]
 
 
 def lay_closing(t, look, pics):
-    t.picture(pics[f"gear-{look['key']}"], gear_box()[1], "Gear", "")
-    t.picture(pics[f"wordmark-{look['wordmark']}"], (M, TOP, 176, 176 / WORDMARK_RATIO), "Chronos wordmark", "Chronos")
-    kicker(t, look, (M, 292, span(8), 24), "CONTACT")
-    size_px = BOX_PT / 0.75
-    pad_x = 0.34 * size_px
-    width = box_width(SIGN_OFF, size_px) + 2 * pad_x + 4
-    height = 1.18 * size_px
-    t.text(look, (M, 328, width, height), [SIGN_OFF], "boxnum", name="Build it here", fill=look["box"],
-           anchor="ctr", insets=(pad_x, 0, 0, 0.04 * size_px), wrap=False, colour=WHITE, size=BOX_PT)
-    for (label, value), (c, n) in zip(CONTACTS, [(0, 3), (3, 3), (6, 2), (8, 4)]):
-        t.text(look, (col(c), 612, span(n), 18), [label], "footer", name=f"{label.title()} label")
-        t.text(look, (col(c), 638, span(n), 30), [value], "contact", name=label.title())
+    t.picture(pics["table"], (0, 0, W, H), "The red table", "")
+    t.placeholder(look, "title", 0, "Last line", (56, 300, 1168, 190), "cover", "One last line")
+    t.picture(pics["wordmark-cream"], (62, 540, 190, 190 / WORDMARK_RATIO), "Chronos wordmark", "Chronos")
+    for value, (x, w) in zip(CONTACTS, [(62, 260), (350, 200), (560, 200), (880, 344)]):
+        t.text(look, (x, 636, w, 30), [value], "contact", name=value, align="r" if x == 880 else "l")
 
 
 LAYOUTS = [
@@ -713,10 +603,10 @@ def theme_xml(look):
 
 def master_xml(look):
     t = Tree()
-    t.placeholder(look, "title", 0, "Title", (M, 112, span(10), 104), "title", "Slide title in sentence case")
+    t.placeholder(look, "title", 0, "Title", (M, TOP, span(11), 124), "title", "Slide title in sentence case")
     t.placeholder(look, "body", 1, "Text", (M, 260, span(10), 340), "body",
                   ["Text in Figtree", [("lvl", 1), "Second level"], [("lvl", 2), "Third level"]])
-    t.placeholder(look, "ftr", 3, "Footer", (col(6), FOOT, 1200 - 48 - col(6), 32), "footer", "CHRONOSLEB.COM",
+    t.placeholder(look, "ftr", 3, "Footer", (col(6), FOOT, 1200 - 48 - col(6), 32), "footer", "chronosleb.com",
                   anchor="ctr", align="r", autofit=False)
     t.placeholder(look, "sldNum", 4, "Slide number", (1160, FOOT, 40, 32), "footer", "", anchor="ctr", align="r",
                   autofit=False)
@@ -753,28 +643,25 @@ def layout_xml(look, name, kind, tree):
 # services.js, programs.js, work.js, people.js and its headlines) or in plain
 # instructions. Each says how to use its layout in the speaker notes.
 
-EM = "em"
+RED_ = "red"
 
 EXAMPLES = {
     "night": {
         "title": dict(
-            ph={13: ["LEBANESE ENGINEERING LAB AND STARTUP INCUBATOR"], 0: [["Build it ", (EM, "here")]],
-                1: ["Accumulating time and effort into a productive society."], 14: ["Presenter name · Date"]},
+            ph={0: ["Title of the talk"], 1: ["One line that says what this deck is for"], 14: ["Presenter, date"]},
         ),
         "section": dict(
-            ph={14: ["01"], 0: ["Programs"],
-                15: ["Pre-University Program, Applied Skills Training, Product Development, and Consulting and "
-                     "Engineering Services."]},
+            ph={14: ["1"], 0: ["Programs"],
+                15: ["High school program, university bootcamps and final-year projects."]},
         ),
         "title-and-text": dict(
-            ph={13: ["THE LAB"], 0: [["What we build ", (EM, "here"), "."]],
+            ph={0: ["What we build in the lab"],
                 1: ["The lab is a working environment for electronics, design, fabrication and assembly.",
-                    [("lvl", 1), "Software development"], [("lvl", 1), "Mechanical design"],
-                    [("lvl", 1), "Electronics & robotics"], [("lvl", 1), "3D printing"],
-                    [("lvl", 1), "Custom engineering"], [("lvl", 1), "Product development support"]]},
+                    [("lvl", 1), "Software"], [("lvl", 1), "Mechanics"], [("lvl", 1), "Electronics"],
+                    [("lvl", 1), "3D printing"]]},
         ),
         "two-columns": dict(
-            ph={13: ["PROGRAM 03 · PRODUCT DEVELOPMENT"], 0: [["Two complementary ", (EM, "paths"), "."]],
+            ph={0: ["Two complementary paths"],
                 14: ["University Project Incubation"],
                 15: ["University students bring their own projects to Chronos. We help develop them beyond their "
                      "original academic requirements, connecting technical work with the realities of production."],
@@ -784,81 +671,70 @@ EXAMPLES = {
                      "goal of establishing new productive companies in Lebanon."]},
         ),
         "picture-and-text": dict(
-            ph={13: ["OUR PURPOSE"], 0: [["Accumulating time and effort into a productive ", (EM, "society"), "."]],
-                1: ["Chronos incubates Lebanese projects, startups and initiatives that solve real problems, starting "
-                    "with Lebanon’s, and develops products made in Lebanon for local and export markets."]},
-            pic={14: "society"},
+            ph={0: ["A drone, flight-tested under GPS jamming"],
+                1: ["Designed, built and tuned from first principles. GPS, radio link and flight tested."]},
+            pic={14: "drone"},
         ),
         "statement": dict(
-            ph={13: ["SERVICES"], 0: [["Expertise. Put to ", (EM, "work"), "."]]},
+            ph={0: [["From your idea to a ", (RED_, "product"), "."]]},
         ),
         "three-numbers": dict(
-            ph={13: ["ROBOTICS AND AUTONOMY"], 0: ["Fail-safe flight software\nfor drones that lose a rotor"],
-                14: ["200/200"], 15: ["Faults detected"], 16: ["In simulation."],
-                17: ["30 ms"], 18: ["Median time to detect a fault"],
-                19: ["Detects a failing drone rotor in milliseconds and keeps flying."],
-                20: ["56/56"], 21: ["Complete rotor losses recovered"],
-                22: ["Keeps the drone flying, even after it loses a rotor completely."]},
+            ph={0: ["Flight software for drones\nthat lose a rotor"],
+                14: ["200"], 15: ["Faults detected, of 200"], 16: ["In simulation."],
+                17: ["30 ms"], 18: ["Median time to detect a fault"], 19: ["In simulation."],
+                20: ["56"], 21: ["Lost rotors recovered, of 56"], 22: ["In simulation."]},
         ),
         "steps": dict(
-            ph={13: ["CHRONOS INITIATES / NEW ENTERPRISES PRODUCE"],
-                0: [["Development of new productive ", (EM, "enterprises"), "."]],
-                14: ["01"], 15: ["Identify opportunity"],
+            ph={0: ["Development of new productive enterprises"],
+                14: ["1"], 15: ["Identify opportunity"],
                 16: ["Identifying product opportunities. Assessing technical and economic feasibility."],
-                17: ["02"], 18: ["Research & develop"],
+                17: ["2"], 18: ["Research & develop"],
                 19: ["Building multidisciplinary development teams. Research and engineering."],
-                20: ["03"], 21: ["Design & prototype"], 22: ["Designing and prototyping products."],
-                23: ["04"], 24: ["Assess production"],
+                20: ["3"], 21: ["Design & prototype"], 22: ["Designing and prototyping products."],
+                23: ["4"], 24: ["Assess production"],
                 25: ["Studying production processes and costs. Identifying potential markets."]},
         ),
         "people": dict(
-            ph={13: ["PEOPLE"], 0: [["The people who run the ", (EM, "lab"), "."]],
+            ph={0: ["The people who run the lab"],
                 15: ["Razan Hmede"], 16: ["Robotics Engineer"],
                 18: ["Rami Kronbi"], 19: ["Robotics & Perception Engineer"],
                 21: ["Mohammad Younes"], 22: ["Mechanical Engineer"],
                 24: ["Mohammad El Hajj Hassan"], 25: ["Electronics Engineer"]},
-            pic={14: "portrait", 17: "portrait", 20: "portrait", 23: "portrait"},
         ),
         "quote": dict(
-            ph={13: ["OUR STORY"],
-                0: ["Lebanon does not lack talent; it lacks institutions that let expertise compound instead of "
+            ph={0: ["Lebanon does not lack talent; it lacks institutions that let expertise compound instead of "
                     "leaving."],
                 14: ["Chronos"], 15: ["Lebanese engineering lab and startup incubator"]},
         ),
         "title-only": dict(
-            ph={13: ["SERVICES"], 0: [["Engineering, in ", (EM, "context"), "."]]},
+            ph={0: ["Four services"]},
             cards=[
-                ("Software development", "Web and mobile apps, internal tools, data and AI."),
-                ("Mechanical design", "Machines, jigs and mechanical parts, designed in CAD."),
-                ("Electronics & robotics", "Circuits, PCBs, firmware, sensors and robotic systems."),
-                ("3D printing", "Parts and prototypes printed in the lab."),
-                ("Custom engineering", "Automation and solutions for production lines and factories."),
-                ("Product development support", "From idea to working prototype, toward manufacturing."),
+                ("Software", "Web and mobile apps, internal tools, data and AI."),
+                ("Mechanics", "Machines, jigs and mechanical parts, designed in CAD."),
+                ("Electronics", "Circuits, PCBs, firmware, sensors and robots, on seven soldering stations."),
+                ("3D printing", "Prototypes, spare parts and enclosures, on three printers."),
             ],
         ),
-        "closing": dict(ph={13: ["CONTACT"]}),
+        "closing": dict(ph={0: ["Time and effort, accumulated."]}),
     },
     "day": {
         "title": dict(
-            ph={13: ["PROGRAM 01 · PRE-UNIVERSITY PROGRAM"], 0: [["Explore your ", (EM, "future"), "."]],
-                1: ["Discover engineering through a hands-on project combining programming, design, electronics, "
-                    "and robotics."],
-                14: ["Grades 11–12 · 10 sessions"]},
+            ph={0: ["Explore your future."],
+                1: ["Pre-University Program, grades 11–12"], 14: ["10 sessions"]},
         ),
         "section": dict(
-            ph={14: ["02"], 0: ["Services"],
-                15: ["Software development, mechanical design, electronics & robotics, 3D printing, custom "
-                     "engineering, and product development support."]},
+            ph={14: ["2"], 0: ["Services"],
+                15: ["Software, mechanics, electronics and 3D printing."]},
         ),
         "title-and-text": dict(
-            ph={13: ["HOW TO USE THIS LAYOUT"], 0: [["One idea per ", (EM, "slide"), "."]],
+            ph={0: ["One idea per slide"],
                 1: ["Text in Figtree, large enough to read from the back of the room: a few short lines.",
                     [("lvl", 1), "Press Tab for a list item"],
                     [("lvl", 1), "Shift and Tab to go back to plain text"],
                     [("lvl", 1), "Long lists belong on two slides"]]},
         ),
         "two-columns": dict(
-            ph={13: ["PROGRAMS"], 0: [["Knowledge into ", (EM, "practice"), "."]],
+            ph={0: ["Knowledge into practice"],
                 14: ["Pre-University Program"],
                 15: ["Grades 11–12. Connect different technical skills in one project you design, build, and "
                      "test."],
@@ -867,80 +743,71 @@ EXAMPLES = {
                      "productive work."]},
         ),
         "picture-and-text": dict(
-            ph={13: ["PRODUCT DEVELOPMENT"], 0: [["From ideas to ", (EM, "production"), "."]],
+            ph={0: ["From ideas to production"],
                 1: ["We develop products and incubate startups: university projects we turn into viable products, "
                     "and our own ideas that become new startups in Lebanon, for local and export markets."]},
-            pic={14: "production"},
+            pic={14: "robot"},
         ),
         "statement": dict(
-            ph={13: ["OUR STORY"], 0: [["Production requires ", (EM, "institutions"), "."]]},
+            ph={0: [["This room is full of people who ", (RED_, "stayed"), "."]]},
         ),
         "three-numbers": dict(
-            ph={13: ["OUR STORY"], 0: [["Chronos at a ", (EM, "glance"), "."]],
-                14: ["4"], 15: ["Programs"],
-                16: ["From the Pre-University Program to Consulting and Engineering Services."],
-                17: ["6"], 18: ["Fields of work"],
-                19: ["Software, mechanical design, electronics and robotics, 3D printing, custom engineering and "
-                     "product development support."],
-                20: ["3"], 21: ["Languages"], 22: ["English, Arabic and French."]},
+            ph={0: ["The lab in numbers"],
+                14: ["8"], 15: ["People"], 16: ["Engineers and developers who run the lab."],
+                17: ["7"], 18: ["Soldering stations"], 19: ["For circuits, PCBs, sensors and robots."],
+                20: ["3"], 21: ["3D printers"], 22: ["For prototypes, spare parts and enclosures."]},
         ),
         "steps": dict(
-            ph={13: ["HOW TO USE THIS LAYOUT"], 0: ["Three or four steps, one line each"],
-                14: ["01"], 15: ["Say what happens"], 16: ["One short line for each step, two at most."],
-                17: ["02"], 18: ["Keep it to four"], 19: ["For a longer process, split it over two slides."],
-                20: ["03"], 21: ["Leave the rest empty"],
+            ph={0: ["Three or four steps, one line each"],
+                14: ["1"], 15: ["Say what happens"], 16: ["One short line for each step, two at most."],
+                17: ["2"], 18: ["Keep it to four"], 19: ["For a longer process, split it over two slides."],
+                20: ["3"], 21: ["Leave the rest empty"],
                 22: ["An empty step doesn’t show when you present or print."]},
         ),
         "people": dict(
-            ph={13: ["PEOPLE"], 0: [["The people who run the ", (EM, "lab"), "."]],
+            ph={0: ["The people who run the lab"],
                 15: ["Hawraa AlHellani"], 16: ["Electrical Systems Engineer"],
                 18: ["Raghad Hmede"], 19: ["Software Developer"],
                 21: ["Hadi Hosni"], 22: ["Software Developer"],
                 24: ["Najib Kheireddine"], 25: ["Electronics Engineer"]},
-            pic={14: "portrait", 17: "portrait", 20: "portrait", 23: "portrait"},
         ),
         "quote": dict(
-            ph={13: ["IN THEIR WORDS"],
-                0: ["A short quote from a student, a client or a partner, in their own words: three lines at "
-                    "most."],
+            ph={0: ["“A short quote from a student, a client or a partner, in their own words: three lines at "
+                    "most.”"],
                 14: ["Name Surname"], 15: ["Title, organisation"]},
         ),
         "title-only": dict(
-            ph={13: ["PROGRAMS"], 0: [["A program for every ", (EM, "stage"), "."]]},
+            ph={0: ["Three programs for students"]},
             table=[
-                ("", "PROGRAM", "FOR", "DURATION"),
-                ("01", "Pre-University Program", "Grades 11–12", "10 sessions"),
-                ("02", "Applied Skills Training", "University students & recent graduates", "2–3 months per module"),
-                ("03", "Product Development", "University teams & Chronos-initiated development teams",
-                 "Project development"),
-                ("04", "Consulting and Engineering Services", "Individuals, businesses & institutions",
-                 "Project-based"),
+                ("Program", "For", "Length"),
+                ("Pre-University Program", "Grades 11–12", "10 sessions"),
+                ("Applied Skills Training", "University students & recent graduates", "2–3 months per module"),
+                ("Product Development", "University teams, such as final-year projects", "Agreed per project"),
             ],
         ),
-        "closing": dict(ph={13: ["CONTACT"]}),
+        "closing": dict(ph={0: ["From your idea to a product."]}),
     },
 }
 
 NOTES = {
-    "title": "The cover. A label on top (capitals), the deck's title in sentence case with at most one word in "
-             "Newsreader italic, red; one line under it; who presents and when at the bottom.",
-    "section": "Opens a part of the deck: its number in the red box (two digits), a short title, one line on "
-               "what the part covers.",
+    "title": "The cover, on the red table: the deck's title in sentence case, two lines at most; one line under it; "
+             "who presents and when at the bottom.",
+    "section": "Opens a part of the deck, on plain red: its number, a short title, one line on what the part covers.",
     "title-and-text": "The everyday slide: the title on the left, a few short lines on the right. Tab makes a list "
                       "item, Shift+Tab goes back. One idea per slide.",
     "two-columns": "Two things side by side: a heading and a few lines in each column.",
     "picture-and-text": "A picture on the right half (right-click > Change Picture, or drop one onto the "
                         "placeholder); the title and a few lines on the left.",
-    "statement": "One line, big: three lines at most. Set one word in Newsreader italic, red, or none.",
+    "statement": "One line, big: three lines at most. One word may be red (the fifth accent colour), never italic.",
     "three-numbers": "Three figures with what each counts and where it comes from. Only real figures: no "
                      "estimates dressed up as facts.",
     "steps": "A process in three or four steps. Leave a step empty and it doesn't show when you present or print.",
-    "people": "Up to four people: a portrait (right-click > Change Picture), the name and one title each.",
-    "quote": "A quote in the speaker's own words, three lines at most, then who said it.",
+    "people": "Up to four people: a portrait in the frame (Insert > Picture), the name and one title each. Use all "
+              "the portraits or none: the example has none.",
+    "quote": "A quote in the speaker's own words, in quotation marks, four lines at most, then who said it.",
     "title-only": "A title and an empty area for a chart, a table or a diagram. Keep to the palette: the surface "
                   "colour for panels, the border colour for rules, Chronos Red for one highlight.",
-    "closing": "The last slide: the homepage's line, Build it here, and the contact details. Only the label is "
-               "editable.",
+    "closing": "The last slide, on the red table: one last line and the contact details.",
 }
 
 
@@ -969,7 +836,7 @@ def footer_placeholders(slide, number):
         out.append(
             f'<p:sp {NS}><p:nvSpPr><p:cNvPr id="{next_id}" name="Footer"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>'
             '<p:nvPr><p:ph type="ftr" sz="quarter" idx="11"/></p:nvPr></p:nvSpPr><p:spPr/>'
-            f'<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="{LANG}" dirty="0"/><a:t>CHRONOSLEB.COM</a:t>'
+            f'<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="{LANG}" dirty="0"/><a:t>chronosleb.com</a:t>'
             "</a:r></a:p></p:txBody></p:sp>"
         )
         next_id += 1
@@ -985,23 +852,22 @@ def footer_placeholders(slide, number):
 
 
 def add_cards(slide, look, cards):
-    """The services as six cards on the surface colour (Title only, Night)."""
+    """The services as flat panels on the surface colour (Title only, Night)."""
     t = Tree(first_id=100)
     for i, (name, text) in enumerate(cards):
-        x, y = col(4 * (i % 3)), 240 + (i // 3) * 188
-        t.text(look, (x, y, span(4), 172), [("subhead", name), ("small", text)], "small", name=f"Card {i + 1}",
-               fill=look["surface"], insets=(28, 24, 28, 20), gap=8)
+        x = col(3 * i)
+        t.text(look, (x, 264, span(3), 328), [("subhead", name), ("small", text)], "small", name=f"Panel {i + 1}",
+               fill=look["surface"], insets=(24, 24, 24, 20), gap=8)
     for xml in t.xml:
         slide.shapes._spTree.append(parse_xml(xml.replace("<p:sp>", f"<p:sp {NS}>", 1)))
 
 
 def add_table(slide, look, rows):
-    """The programs as a table: capitals for the header, rules between rows,
-    no fills (Title only, Day)."""
-    widths = [64, span(4) - 64 + 32, span(4) - 32, span(4)]
-    widths[-1] = span(12) - sum(widths[:-1])
-    heights = [36] + [72] * (len(rows) - 1)
-    gf = slide.shapes.add_table(len(rows), 4, emu(M), emu(252), emu(sum(widths)), emu(sum(heights)))
+    """The programs as a table: rules between rows, no fills (Title only, Day)."""
+    widths = [span(4) + 32, span(4) + 32]
+    widths.append(span(12) - sum(widths))
+    heights = [40] + [84] * (len(rows) - 1)
+    gf = slide.shapes.add_table(len(rows), 3, emu(M), emu(252), emu(sum(widths)), emu(sum(heights)))
     tbl = gf.table
     a = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
     # No table style: the plain grid, styled cell by cell below.
@@ -1017,7 +883,7 @@ def add_table(slide, look, rows):
     for r, row in enumerate(rows):
         for c, value in enumerate(row):
             cell = tbl.cell(r, c)
-            style = "footer" if r == 0 else ("stepnum" if c == 0 else ("label" if c == 1 else "small"))
+            style = "caption" if r == 0 else ("label" if c == 0 else "small")
             cell.text = ""
             tc = cell._tc
             txbody = tc.find(f"{a}txBody")
@@ -1102,7 +968,7 @@ def build(tmp):
             layout_rid = master.relate_to(part, RT.SLIDE_LAYOUT)
             part.relate_to(master, RT.SLIDE_MASTER)
             rids = {k: part.get_or_add_image_part(str(p))[1] for k, p in pics.items()
-                    if k.startswith(("wordmark", "gear"))}
+                    if k.startswith(("wordmark", "table"))}
             tree = Tree()
             builder(tree, look, rids)
             part._element = parse_xml(layout_xml(look, name, kind, tree))
@@ -1126,8 +992,7 @@ def build(tmp):
             for idx, paras in example.get("ph", {}).items():
                 set_text(look, slide.placeholders[idx], paras)
             for idx, pic in example.get("pic", {}).items():
-                path = pics[f"portrait-{key}"] if pic == "portrait" else pics[pic]
-                slide.placeholders[idx].insert_picture(str(path))
+                slide.placeholders[idx].insert_picture(str(pics[pic]))
             # Leave out the placeholders an example doesn't fill (an empty
             # step, an unused label), as a person would.
             filled = set(example.get("ph", {})) | set(example.get("pic", {}))
@@ -1165,7 +1030,7 @@ def build(tmp):
     props.last_modified_by = "Chronos"
     props.keywords = "Chronos; template; slides"
     props.revision = 1
-    props.created = props.modified = datetime.datetime(2026, 12, 19)
+    props.created = props.modified = datetime.datetime(2027, 1, 1)
     props.comments = "Built by scripts/build_slides.py in chronosleb/brand. Don't edit the layouts by hand: rebuild."
     OUT.mkdir(parents=True, exist_ok=True)
     prs.save(PPTX)
