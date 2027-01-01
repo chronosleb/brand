@@ -9,6 +9,10 @@
       "hex": "#71787d",
       "use": "Steel: 3D renders and icons (from the posters)"
     },
+    "cream": {
+      "hex": "#f6f1e6",
+      "use": "Cream: the words on the printed table, and its paper"
+    },
     "night-background": {
       "hex": "#0b161d",
       "use": "Night: the page; the navbar, the film and the footer in both looks"

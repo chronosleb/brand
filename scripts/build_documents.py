@@ -8,9 +8,10 @@
 
 Steps (run in this order when none is named):
   photos    copies the website's photos into templates/documents/assets/
-            (and the slides' two film stills into templates/slides/assets/),
             cropped and compressed (needs --website, a checkout of
             chronosleb/chronos-website; reads its development branch)
+  table     cuts the red table (templates/red-table.png) for the covers, the
+            certificate, the one-pager and the card, into assets/table/
   office    writes the Word files (letterhead, proposal, report, memo,
             minutes) and the spreadsheet, with python-docx and openpyxl
   cards     writes the business card's two SVGs
@@ -33,6 +34,7 @@ heavy step (Chrome, LibreOffice), for example a lock and a memory cap:
 """
 
 import argparse
+import base64
 import io
 import json
 import os
@@ -44,6 +46,7 @@ import sys
 import tempfile
 import uuid
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,7 +57,7 @@ COLOURS = json.loads((ROOT / "colours" / "colours.json").read_text())
 C = {k: v["hex"] for k, v in COLOURS["colours"].items()}
 
 # The words: the website's own (chronos-website, src/data/identity.js and
-# services.js, development branch, 2026-12-19). Change them there first.
+# services.js, development branch, 2026-12-30). Change them there first.
 NAME = "Chronos"
 KIND = "Lebanese engineering lab and startup incubator"
 PURPOSE = "Accumulating time and effort into a productive society"
@@ -74,12 +77,10 @@ DESCRIPTION = [
     "The lab is a working environment for electronics, design, fabrication and assembly.",
 ]
 SERVICES = [
-    ("Software development", "Web and mobile apps, internal tools, data and AI."),
-    ("Mechanical design", "Machines, jigs and mechanical parts, designed in CAD."),
-    ("Electronics & robotics", "Circuits, PCBs, firmware, sensors and robotic systems."),
-    ("3D printing", "Parts and prototypes printed in the lab."),
-    ("Custom engineering", "Automation and solutions for production lines and factories."),
-    ("Product development support", "From idea to working prototype, toward manufacturing."),
+    ("Software", "Web and mobile apps, internal tools, data and AI."),
+    ("Mechanics", "Machines, jigs and mechanical parts, designed in CAD."),
+    ("Electronics", "Circuits, PCBs, firmware, sensors and robots, on seven soldering stations."),
+    ("3D printing", "Prototypes, spare parts and enclosures, on three printers."),
 ]
 EMAIL = "team@chronosleb.com"
 PHONE = "+961 71 170 226"
@@ -107,14 +108,12 @@ def run(cmd, heavy=False, **kw):
 # {name here: (the website's file in src/assets/work/, the part of it to show)}:
 # the part is (left, top, right, bottom), as shares of its size; None is all of it.
 WORK = {
-    "e-shara": ("e-shara-1.jpg", None),
+    "e-shara": ("e-shara-1.jpg", (0.105, 0.04, 0.575, 0.93)),
     "landmine-robot": ("landmine-robot-1.jpg", (0.22, 0.25, 0.9, 1)),
     "fpv-drone": ("fpv-drone-1.jpg", (0, 0.03, 1, 0.8)),
     "road-speed-audit": ("road-speed-audit-1.jpg", None),
 }
-STILL = "wide-4-society"  # the one-pager's band
-SLIDE_STILLS = ["wide-3-production", "wide-4-society"]  # the slides' example pictures
-EXHIBITS = {"rover": "#ffffff"}  # the report's figure
+DATE = "1 January 2027"  # in the examples
 
 
 def photos(website):
@@ -138,31 +137,45 @@ def photos(website):
         image.thumbnail((1800, 1400))
         save_jpeg(image, ASSETS / "work" / f"{name}.jpg", 78)
 
-    # The homepage film's stills (the journey) and the 3D exhibits.
-    save_jpeg(show(f"src/assets/journey/stills/{STILL}.webp"), ASSETS / "film" / f"{STILL[5:]}.jpg", 82)
-    for still in SLIDE_STILLS:
-        save_jpeg(show(f"src/assets/journey/stills/{still}.webp"),
-                  ROOT / "templates" / "slides" / "assets" / f"{still[7:]}.jpg", 82)
-    # The renders are transparent; each is laid on the ground of the page it
-    # sits on and saved as JPEG (PDFs keep JPEGs as they are, but re-encode
-    # transparent pictures losslessly, which triples their size).
-    for name, ground in EXHIBITS.items():
-        image = show(f"src/assets/exhibits/stills/{name}.webp").convert("RGBA")
-        image.thumbnail((1200, 1200))
-        flat = Image.new("RGB", image.size, ground)
-        flat.paste(image, mask=image.getchannel("A"))
-        save_jpeg(flat, ASSETS / "renders" / f"{name}.jpg", 88)
     print("photos: assets/ refreshed from", website)
+
+
+# --- The red table ---------------------------------------------------------
+# The website's table seen from above, cut for each document: the words lie on
+# the red. {name: (width and height in mm, (mm per unit of the picture, the
+# point of it in the top left corner))}; see build.py for the picture's units.
+
+TABLE = {
+    "cover": (210, 297, (0.191, 650, 285)),  # proposal and report, a full page
+    "band": (210, 98, (0.198, 330, 300)),  # the one-pager's top
+    "certificate": (297, 72, (0.198, 200, 346)),
+    "card": (91, 61, (0.15, 1330, 300)),  # the card's back, with its bleed
+}
+
+
+def table_part(name):
+    from build import picture
+    w, h, place = TABLE[name]
+    return picture(w, h, place, scale=1.5 / place[0])  # the picture's own pixels
+
+
+def table():
+    (ASSETS / "table").mkdir(parents=True, exist_ok=True)
+    for name in TABLE:
+        table_part(name).save(ASSETS / "table" / f"{name}.jpg", "JPEG", quality=84, subsampling=0, optimize=True)
+    print("wrote", (ASSETS / "table").relative_to(ROOT))
+
 
 # --- Word ------------------------------------------------------------------
 # Every Word file shares one setup: A4, the brand's fonts and colours as named
 # styles (so typing stays on brand), the letterhead in the header and the
 # contact line and page numbers in the footer. The fonts are embedded, so
 # the files look right in Word even where the fonts aren't installed; Google
-# Docs has all three fonts itself (Drive > Upload > Open with Google Docs).
+# Docs has both fonts itself (Drive > Upload > Open with Google Docs).
 
 INK, MUTED, RED_TEXT, RULE, TONE = "243B49", "56646D", "9C3231", "C4D1D7", "EEF3F5"
-DISPLAY, TEXT, SERIF = "Bricolage Grotesque", "Figtree", "Newsreader"
+HEAD, CREAM = "0B161D", "F6F1E6"
+DISPLAY, TEXT = "Bricolage Grotesque", "Figtree"
 WORDMARK_PNG = ROOT / "logo" / "png" / "chronos-wordmark-red-1200w.png"
 
 
@@ -320,18 +333,18 @@ def _field(paragraph, instr, placeholder="1", bold=None, colour=None):
 STYLE_SPECS = {
     # name: (font, size pt, bold, colour, tracking pt, caps, before, after, line, keep_next)
     "Normal": (TEXT, 10, False, INK, 0, False, 0, 6, 1.4, False),
-    "Title": (DISPLAY, 30, True, INK, -0.9, False, 0, 8, 0.98, True),
+    "Title": (DISPLAY, 34, True, HEAD, -1.1, False, 0, 8, 0.93, True),
     "Subtitle": (TEXT, 13, False, MUTED, 0, False, 0, 14, 1.35, False),
-    "Heading 1": (DISPLAY, 17, True, INK, -0.4, False, 20, 6, 1.08, True),
-    "Heading 2": (DISPLAY, 12.5, True, INK, -0.15, False, 14, 4, 1.15, True),
-    "Heading 3": (TEXT, 7.5, True, RED_TEXT, 1.2, True, 12, 3, 1.3, True),
+    "Heading 1": (DISPLAY, 20, True, HEAD, -0.6, False, 20, 6, 1.0, True),
+    "Heading 2": (DISPLAY, 13, True, HEAD, -0.25, False, 14, 4, 1.15, True),
+    "Heading 3": (DISPLAY, 11, True, HEAD, -0.2, False, 12, 3, 1.15, True),
     "Caption": (TEXT, 8, False, MUTED, 0, False, 4, 12, 1.35, False),
     "Header": (TEXT, 7, False, MUTED, 0, False, 0, 0, 1.2, False),
     "Footer": (TEXT, 7, False, MUTED, 0, False, 0, 0, 1.3, False),
     "Body Text": (TEXT, 10, False, INK, 0, False, 0, 6, 1.4, False),
 }
 CUSTOM_STYLES = {
-    "Label": (TEXT, 7, True, MUTED, 1.1, True, 0, 3, 1.25, True),
+    "Label": (TEXT, 8, False, MUTED, 0, False, 0, 3, 1.25, True),
     "Callout": (TEXT, 10, False, INK, 0, False, 8, 14, 1.4, False),
     "Small": (TEXT, 8.5, False, MUTED, 0, False, 0, 4, 1.4, False),
     "Lead": (TEXT, 12.5, False, MUTED, 0, False, 0, 12, 1.4, False),
@@ -380,12 +393,12 @@ TABLE_STYLE = f"""
     <w:tblCellMar><w:top w:w="96" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="96" w:type="dxa"/><w:right w:w="170" w:type="dxa"/></w:tblCellMar>
   </w:tblPr>
   <w:tblStylePr w:type="firstRow">
-    <w:rPr><w:b/><w:caps/><w:color w:val="{MUTED}"/><w:spacing w:val="20"/><w:sz w:val="14"/><w:szCs w:val="14"/></w:rPr>
-    <w:tcPr><w:tcBorders><w:bottom w:val="single" w:sz="8" w:space="0" w:color="{INK}"/></w:tcBorders></w:tcPr>
+    <w:rPr><w:color w:val="{MUTED}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr>
+    <w:tcPr><w:tcBorders><w:bottom w:val="single" w:sz="10" w:space="0" w:color="{HEAD}"/></w:tcBorders></w:tcPr>
   </w:tblStylePr>
   <w:tblStylePr w:type="lastRow">
     <w:rPr><w:b/></w:rPr>
-    <w:tcPr><w:tcBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="{INK}"/><w:bottom w:val="nil"/></w:tcBorders></w:tcPr>
+    <w:tcPr><w:tcBorders><w:top w:val="single" w:sz="10" w:space="0" w:color="{HEAD}"/><w:bottom w:val="nil"/></w:tcBorders></w:tcPr>
   </w:tblStylePr>
 </w:style>
 """
@@ -424,7 +437,6 @@ EMBEDDED = [
     (TEXT, "Bold", "figtree-latin.woff2", {"wght": 700}, "Bold", 700, True, False),
     (DISPLAY, "Regular", "bricolage-grotesque-latin.woff2", {"wght": 600, "opsz": 24}, "Regular", 400, False, False),
     (DISPLAY, "Bold", "bricolage-grotesque-latin.woff2", {"wght": 800, "opsz": 48}, "Bold", 700, True, False),
-    (SERIF, "Italic", "newsreader-italic-latin.woff2", {"wght": 400}, "Italic", 400, False, True),
 ]
 _FONT_CACHE = {}
 
@@ -613,11 +625,8 @@ def new_document(running_title, first_page="letterhead"):
         st = styles[name]
         st.paragraph_format.space_after = Pt(3)
         st.paragraph_format.line_spacing = 1.4
-    # One red word in a headline: Newsreader italic, the red text colour.
+    # One red word in a title, in the title's own letters.
     accent = styles.add_style("Accent word", WD_STYLE_TYPE.CHARACTER)
-    _font(accent.element, SERIF)
-    accent.font.italic = True
-    accent.font.bold = False
     accent.font.color.rgb = RGBColor.from_string(RED_TEXT)
     accent.quick_style = True
     link = styles["Hyperlink"] if "Hyperlink" in [s.name for s in styles] else None
@@ -669,10 +678,9 @@ def new_document(running_title, first_page="letterhead"):
     p.style = styles["Header"]
     p.paragraph_format.tab_stops.add_tab_stop(Mm(170), WD_TAB_ALIGNMENT.RIGHT)
     p.add_run().add_picture(str(WORDMARK_PNG), width=Mm(22))
-    r = p.add_run("\t" + running_title.upper())
+    r = p.add_run("\t" + running_title)
     r.bold = True
-    r.font.size = Pt(6.5)
-    _tracking(r._r, 1.1)
+    r.font.size = Pt(7)
 
     if first_page == "cover":
         # A cover has neither: make both, empty, so nothing falls back to page 2's.
@@ -691,11 +699,9 @@ def new_document(running_title, first_page="letterhead"):
         kp = right.paragraphs[0]
         kp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         kp.paragraph_format.space_after = Pt(1)
-        kr = kp.add_run("Lebanese engineering lab\nand startup incubator".upper())
-        kr.bold = True
-        kr.font.size = Pt(6.5)
+        kr = kp.add_run("Lebanese engineering lab\nand startup incubator")
+        kr.font.size = Pt(8)
         kr.font.color.rgb = RGBColor.from_string(MUTED)
-        _tracking(kr._r, 1.1)
         # Drop the empty paragraph Word puts before a header table.
         first = header.paragraphs[0]
         if not first.text and first._p.getnext() is not None:
@@ -755,12 +761,9 @@ def data_table(doc, header, rows, widths, numeric=(), total=None, style_header=T
             if j in numeric:
                 p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             if is_head:
-                run.bold = True
-                run.font.all_caps = True
-                run.font.size = Pt(6.8)
+                run.font.size = Pt(8)
                 run.font.color.rgb = RGBColor.from_string(MUTED)
-                _tracking(run._r, 1.0)
-                _cell(cell, borders={"bottom": (INK, 8)}, margins={"top": 0, "bottom": 2, "left": 0, "right": 3})
+                _cell(cell, borders={"bottom": (HEAD, 10)}, margins={"top": 0, "bottom": 2, "left": 0, "right": 3})
             elif is_total:
                 run.bold = True
                 run.font.size = Pt(10.5)
@@ -832,7 +835,7 @@ def signature_table(doc, parties):
 
 
 def anchored_picture(doc, run, path, width_mm, x_mm, y_mm, behind=True):
-    """A picture placed on the page (not in the text), e.g. a cover's gear."""
+    """A picture placed on the page (not in the text), e.g. a cover's table."""
     from docx.shared import Mm
     from docx.oxml.ns import qn
     from lxml import etree
@@ -859,42 +862,46 @@ def anchored_picture(doc, run, path, width_mm, x_mm, y_mm, behind=True):
     inline.getparent().remove(inline)
 
 
-def faint_gear():
-    """The gear in Day's toned grey, for covers: a PNG made from the mark."""
-    from PIL import Image
-    path = Path(tempfile.gettempdir()) / "chronos-gear-tone.png"
-    mark = Image.open(ROOT / "logo" / "png" / "chronos-mark-black-1024.png").convert("RGBA")
-    tone = Image.new("RGBA", mark.size, (0xE6, 0xEE, 0xF1, 255))
-    tone.putalpha(mark.getchannel("A"))
-    tone.save(path)
-    return path
-
-
 def save_docx(doc, name, update_fields=False):
     path = DOCS / name
     if update_fields:
         # Word refreshes the contents when the file opens (it asks first).
         doc.settings.element.append(_el("w:updateFields", val="true"))
+    for part in (doc, *(area for s in doc.sections for area in (s.header, s.first_page_header))):
+        for inline in part._element.iter("{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}inline"):
+            for side in "TBLR":  # without these, LibreOffice leaves 3 mm beside a picture
+                inline.set(f"dist{side}", "0")
+    doc.core_properties.created = doc.core_properties.modified = datetime(2027, 1, 1)
+    doc.core_properties.author = NAME
     doc.save(path)
     _embed_fonts(path)
     print("wrote", path.relative_to(ROOT))
 
 
-def cover(doc, label, title, accent, subtitle, details, widths=None):
-    """A cover page: the wordmark, a label, a big title, its details, the gear."""
-    from docx.shared import Mm, Pt
+def cover(doc, label, title, subtitle, details, widths=None):
+    """A cover page: the red table from edge to edge, the words on the red."""
+    from docx.shared import Mm, Pt, RGBColor
     from docx.enum.text import WD_BREAK
+    cream = RGBColor.from_string(CREAM)
+
+    def words(text, style, size, bold=True, **kw):
+        p = para(doc, text, style, **kw)
+        for run in p.runs:
+            run.font.size, run.font.color.rgb, run.bold = Pt(size), cream, bold
+
     p = doc.add_paragraph()
-    p.add_run().add_picture(str(WORDMARK_PNG), width=Mm(44))
     p.paragraph_format.space_after = Pt(0)
-    anchored_picture(doc, p.add_run(), faint_gear(), 150, 118, 150)
-    para(doc, label, "Label", before=150, after=8)
-    t = para(doc, title, "Title", accent=accent, after=10)
-    for run in t.runs:
-        run.font.size = Pt(38)
-    if subtitle:
-        para(doc, subtitle, "Lead", after=26)
-    facts_table(doc, details, cols=len(details) if len(details) <= 4 else 3, widths=widths)
+    anchored_picture(doc, p.add_run(), ASSETS / "table" / "cover.jpg", 210, 0, 0)
+    anchored_picture(doc, p.add_run(), ROOT / "logo" / "png" / "chronos-wordmark-cream-1200w.png", 44, 20, 268,
+                     behind=False)
+    words(label, "Lead", 15, before=140, after=10)
+    words(title, "Title", 54, after=14)
+    words(subtitle, "Lead", 15, after=150)
+    table = facts_table(doc, details, cols=len(details) if len(details) <= 4 else 3, widths=widths)
+    for cell in table._cells:
+        for i, line in enumerate(cell.paragraphs):
+            for run in line.runs:
+                run.font.size, run.font.color.rgb = Pt(11 if i else 9), cream
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
 
@@ -940,15 +947,15 @@ def letterhead_docx():
         para(doc, line, after=0)
     para(doc, "", after=14)
     p = para(doc, "", after=22)
-    p.add_run("19 December 2026").bold = True
+    p.add_run(DATE).bold = True
     from docx.shared import RGBColor
     p.add_run("     Our reference: CHR-L-0000     Your reference: —").font.color.rgb = RGBColor.from_string(MUTED)
     para(doc, "Subject of the letter, in one line", "Heading 2", before=0, after=12)
     para(doc, "Dear Recipient name,")
     para(doc, ("Thank you for your interest in Chronos. " + ONE_LINE))
     para(doc, "Write the purpose of your letter here, in a few short paragraphs. The styles "
-              "keep it on brand: Normal for text, Heading 2 for a subject, Label for small "
-              "capitals, Callout for a toned box. Page 2 onwards carries a small wordmark at "
+              "keep it on brand: Normal for text, Heading 2 for a subject, Label for a small "
+              "line, Callout for a toned box. Page 2 onwards carries a small wordmark at "
               "the top, and every page the contact line and the page number.")
     para(doc, f"We would be glad to hear from you at {EMAIL}, or on {PHONE}.")
     para(doc, "Kind regards,", before=6, after=40)
@@ -959,9 +966,9 @@ def letterhead_docx():
 
 def proposal_docx():
     doc = new_document("Proposal", first_page="cover")
-    cover(doc, "Proposal for Client name", "Project title, in a few words", "words",
+    cover(doc, "Proposal for Client name", "Project title, in a few words",
           "One sentence on what this proposal offers the client.",
-          [("Client", "Client name"), ("Prepared by", "Chronos"), ("Date", "19 December 2026"),
+          [("Client", "Client name"), ("Prepared by", "Chronos"), ("Date", DATE),
            ("Reference", "CHR-P-0000"), ("Valid until", "[Date]"), ("Contact", EMAIL)])
 
     para(doc, "Summary", "Heading 1", before=0)
@@ -1032,10 +1039,10 @@ def report_docx():
     from docx.shared import Mm, Pt
     from docx.enum.text import WD_BREAK, WD_ALIGN_PARAGRAPH
     doc = new_document("Report", first_page="cover")
-    cover(doc, "Project report", "Report title, in a few words", "words",
+    cover(doc, "Project report", "Report title, in a few words",
           "A subtitle: what the report covers, for whom.",
           [("Prepared by", "Name Surname, Name Surname"), ("For", "Client, course or program"),
-           ("Date", "19 December 2026"), ("Version", "1.0")], widths=[58, 52, 38, 22])
+           ("Date", DATE), ("Version", "1.0")], widths=[68, 50, 32, 20])
 
     para(doc, "Contents", "Heading 1", before=0, after=14)
     toc(doc, [(1, "Introduction", 3), (1, "Method", 3), (2, "Setup", 3), (2, "Equipment", 3),
@@ -1055,24 +1062,24 @@ def report_docx():
     for item in ["A list for steps or parts.", "Each item a short sentence.", "Numbers with their units: 20 mm, 5 V."]:
         doc.add_paragraph(item, style="List Bullet")
     para(doc, "Equipment", "Heading 2")
-    para(doc, "Figures and tables have captions below them, numbered automatically.")
+    para(doc, "A figure has its caption below it, a table above it; both are numbered automatically.")
 
     fig = doc.add_paragraph()
     fig.alignment = WD_ALIGN_PARAGRAPH.CENTER
     fig.paragraph_format.keep_with_next = True
     fig.paragraph_format.space_before = Pt(8)
-    fig.add_run().add_picture(str(ASSETS / "renders" / "rover.jpg"), width=Mm(120))
+    fig.add_run().add_picture(str(ASSETS / "work" / "fpv-drone.jpg"), width=Mm(120))
     cap = doc.add_paragraph(style="Caption")
     cap.add_run("Figure ").bold = True
     _field(cap, "SEQ Figure \\* ARABIC", "1", bold=True)
-    cap.add_run(". The rover students build in the Pre-University Program (rendering).")
+    cap.add_run(". The drone Chronos built, flight-tested under GPS jamming.")
 
     cap = doc.add_paragraph(style="Caption")
     cap.paragraph_format.keep_with_next = True
     cap.paragraph_format.space_before = Pt(10)
     cap.add_run("Table ").bold = True
     _field(cap, "SEQ Table \\* ARABIC", "1", bold=True)
-    cap.add_run(". The lab's equipment (from The space, chronosleb.com).")
+    cap.add_run(". The lab's equipment (from chronosleb.com).")
     data_table(doc, ["Category", "Equipment", "Count"],
                [["Fabrication", "Bambu Lab A1 Combo 3D printers", "3"],
                 ["Electronics", "Soldering stations", "7"],
@@ -1094,7 +1101,7 @@ def memo_docx():
     doc = new_document("Memo")
     para(doc, "Internal memo", "Label", after=6)
     para(doc, "Memo title, in a few words", "Title", after=16)
-    facts_table(doc, [("To", "Name, or the team"), ("From", "Name"), ("Date", "19 December 2026"),
+    facts_table(doc, [("To", "Name, or the team"), ("From", "Name"), ("Date", DATE),
                       ("Subject", "What it is about")], cols=4)
     p = doc.add_paragraph()
     _borders(p, bottom=(RULE, 4, 1))
@@ -1112,7 +1119,7 @@ def minutes_docx():
     doc = new_document("Meeting minutes")
     para(doc, "Meeting minutes", "Label", after=6)
     para(doc, "Meeting name", "Title", after=16)
-    facts_table(doc, [("Date", "19 December 2026"), ("Time", "10:00–11:00"), ("Place", "The lab, Beirut / online"),
+    facts_table(doc, [("Date", DATE), ("Time", "10:00–11:00"), ("Place", "The lab, Beirut / online"),
                       ("Chair", "Name"), ("Notes by", "Name"), ("Present", "Names"),
                       ("Apologies", "Names")], cols=4)
     p = doc.add_paragraph()
@@ -1214,7 +1221,7 @@ def spreadsheet():
     # The table to copy: dates, words, amounts in dollars and pounds.
     ws = wb.active
     ws.title = "Table"
-    sheet_head(ws, "Table title", "INTERNAL  ·  WHAT THIS TABLE IS FOR  ·  UPDATED 19 DECEMBER 2026", 8)
+    sheet_head(ws, "Table title", f"Internal. What this table is for. Updated {DATE}", 8)
     ws["F4"] = "LBP per USD"
     ws["F4"].style = "Chronos label"
     ws["F4"].alignment = Alignment(horizontal="right")
@@ -1262,7 +1269,7 @@ def spreadsheet():
 
     # A sample: the lab's equipment, as The space lists it (counts where known).
     ws = wb.create_sheet("Sample")
-    sheet_head(ws, "The lab’s equipment", "SAMPLE  ·  FROM THE SPACE, CHRONOSLEB.COM", 4)
+    sheet_head(ws, "The lab’s equipment", "A sample: what the lab has, from chronosleb.com", 4)
     head = ["Category", "Equipment", "Count", "Where"]
     rows = [("Fabrication", "Bambu Lab A1 Combo 3D printers", 3), ("Fabrication", "Hand tools & mechanical assembly", None),
             ("Electronics", "Soldering stations", 7), ("Electronics", "Electronics tools & components", None),
@@ -1284,7 +1291,7 @@ def spreadsheet():
 
     # The formats, side by side, for reference.
     ws = wb.create_sheet("Formats")
-    sheet_head(ws, "Formats", "THE CELL STYLES IN THIS FILE: HOME > CELL STYLES", 3)
+    sheet_head(ws, "Formats", "The cell styles in this file: Home > Cell Styles", 3)
     ws.column_dimensions["A"].width = 22
     ws.column_dimensions["B"].width = 24
     ws.column_dimensions["C"].width = 50
@@ -1348,31 +1355,30 @@ def _card_svg(title, body):
 
 def cards():
     pt = 25.4 / 72  # mm per point
-    ink, muted, rule = "#" + INK.lower(), "#" + MUTED.lower(), "#" + RULE.lower()
+    ink, muted, cream = "#" + HEAD.lower(), "#" + MUTED.lower(), "#" + CREAM.lower()
     wordmark, _ = _logo_path("wordmark", 7.5, 8, 27, C["red"])
     text = (f'font-family="Figtree, sans-serif" font-size="{6.1 * pt:.3f}" font-weight="600" fill="{ink}"')
     quiet = (f'font-family="Figtree, sans-serif" font-size="{6.1 * pt:.3f}" font-weight="500" fill="{muted}"')
     front = (
         f'<rect width="{CARD_W}" height="{CARD_H}" fill="#ffffff"/>\n{wordmark}\n'
-        f'<text x="7.5" y="32.6" font-family="Bricolage Grotesque, sans-serif" font-weight="800" '
-        f'font-size="{12 * pt:.3f}" letter-spacing="{-0.025 * 12 * pt:.3f}" fill="{ink}">Name Surname</text>\n'
-        f'<text x="7.5" y="36.8" font-family="Figtree, sans-serif" font-weight="500" font-size="{6.6 * pt:.3f}" '
+        f'<text x="7.5" y="31.9" font-family="Bricolage Grotesque, sans-serif" font-weight="800" '
+        f'font-size="{15 * pt:.3f}" letter-spacing="{-0.033 * 15 * pt:.3f}" fill="{ink}">Name Surname</text>\n'
+        f'<text x="7.5" y="36.3" font-family="Figtree, sans-serif" font-weight="500" font-size="{6.6 * pt:.3f}" '
         f'fill="{muted}">Title</text>\n'
-        f'<path d="M7.5 43.7H83.5" stroke="{rule}" stroke-width="{0.35 * pt:.3f}"/>\n'
+        f'<path d="M7.5 43.7H83.5" stroke="{ink}" stroke-width="{0.75 * pt:.3f}"/>\n'
         f'<text x="7.5" y="48.45" {text}>{PHONE}</text>\n'
         f'<text x="46.1" y="48.45" {text}>{EMAIL}</text>\n'
         f'<text x="7.5" y="52.15" {quiet}>{WEB}</text>\n'
         f'<text x="46.1" y="52.15" {quiet}>{STREET}, {CITY}</text>\n'
     )
-    gear_w = 15.6
-    gear_h = gear_w * 511.75 / 497
-    gear, _ = _logo_path("mark", CARD_W / 2 - gear_w / 2, 26.4 - gear_h / 2, gear_w, "#ffffff")
-    spacing = 0.22 * 5.2 * pt
+    shot = base64.b64encode((ASSETS / "table" / "card.jpg").read_bytes()).decode()
+    ratio = 1 / _logo_path("wordmark", 0, 0, 1, cream)[1]
+    mark, _ = _logo_path("wordmark", 7.5, CARD_H - 8 - 34 / ratio, 34, cream)
     back = (
-        f'<rect width="{CARD_W}" height="{CARD_H}" fill="{C["night-background"]}"/>\n{gear}\n'
-        f'<text x="{CARD_W / 2 + spacing / 2:.3f}" y="47.8" text-anchor="middle" font-family="Figtree, sans-serif" '
-        f'font-weight="800" font-size="{5.2 * pt:.3f}" letter-spacing="{spacing:.3f}" '
-        f'fill="{C["night-muted"]}">CHRONOSLEB.COM</text>\n'
+        f'<image width="{CARD_W}" height="{CARD_H}" preserveAspectRatio="none" '
+        f'href="data:image/jpeg;base64,{shot}"/>\n{mark}\n'
+        f'<text x="{CARD_W - 7.5}" y="{CARD_H - 9.25}" text-anchor="end" font-family="Figtree, sans-serif" '
+        f'font-weight="700" font-size="{7 * pt:.3f}" fill="{cream}">{WEB}</text>\n'
     )
     for side, body in (("front", front), ("back", back)):
         path = DOCS / f"business-card-{side}.svg"
@@ -1386,7 +1392,7 @@ def cards():
 
 PRINTS = [
     ("letter.html?blank=1", "letterhead.pdf"),
-    ("certificate.html?name=Maya%20Haddad&code=CHR-PU-2026-SAMPLE", "certificate-sample.pdf"),
+    ("certificate.html?name=Name%20Surname&code=CHR-PU-2027-SAMPLE", "certificate-sample.pdf"),
     ("business-card.html?name=Rami%20Kronbi&title=Robotics%20%26%20Perception%20Engineer",
      "business-card-sample.pdf"),
     ("business-card.html?name=Rami%20Kronbi&title=Robotics%20%26%20Perception%20Engineer&marks=1",
@@ -1425,6 +1431,7 @@ PREVIEWS = [
     # (preview name, source file, pages, width of each page in px, share of
     # the page's height kept)
     ("letter", "letter.html", [1], 640, 1),
+    ("invoice", "invoice.html", [1], 640, 1),
     ("letterhead-word", "letterhead.docx", [1], 640, 1),
     ("proposal", "proposal.html", [1, 2], 464, 1),
     ("proposal-word", "proposal.docx", [1, 2], 464, 1),
@@ -1436,6 +1443,30 @@ PREVIEWS = [
     ("one-pager", "one-pager.pdf", [1], 640, 1),
     ("spreadsheet", "spreadsheet.xlsx", [3], 952, 0.5),
 ]
+
+
+INVOICE = {  # the preview's example; what it is for is made up
+    "kind": "Invoice", "currency": "USD",
+    "fields": {"number": "INV-2027-001", "client": "Client name", "subject": "Enclosure, 3D printed",
+               "client_details": "Contact person\nStreet, city\nclient@example.com", "due": "15 January 2027", "paid": "0.00",
+               "howto": "Whish: +961 71 170 226 (Chronos)\nCash at the lab"},
+    "lines": [
+        {"desc": "Enclosure, 3D printed", "details": "PETG, black, 4 pieces", "qty": "4", "price": "22.50"},
+        {"desc": "Design and fitting", "details": "CAD from your measurements", "qty": "2", "price": "35.00"},
+    ],
+}
+
+
+def sample_invoice(out, profile):
+    """The invoice with the example in it: the page reads what it saved last."""
+    page = DOCS / ".invoice-sample.html"  # beside the real one, for its fonts and logo
+    saved = json.dumps(json.dumps(INVOICE))
+    html = (DOCS / "invoice.html").read_text()
+    page.write_text(html.replace("<script>", f'<script>localStorage.setItem("chronos-doc:invoice", {saved});</script>\n<script>', 1))
+    try:
+        print_html(page.name, out, profile)
+    finally:
+        page.unlink()
 
 
 def previews():
@@ -1452,7 +1483,10 @@ def previews():
         for _, src, *_ in PREVIEWS:
             if src.endswith(".html") and src not in pdfs:
                 pdfs[src] = tmp / (Path(src).stem + "-screen.pdf")
-                print_html(src, pdfs[src], tmp / "chrome")
+                if src == "invoice.html":
+                    sample_invoice(pdfs[src], tmp / "chrome")
+                else:
+                    print_html(src, pdfs[src], tmp / "chrome")
             elif src.endswith(".pdf"):
                 pdfs[src] = DOCS / src
 
@@ -1489,10 +1523,10 @@ def previews():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("steps", nargs="*", help="photos, office, cards, pdf, previews")
+    parser.add_argument("steps", nargs="*", help="photos, table, office, cards, pdf, previews")
     parser.add_argument("--website", help="a chronos-website checkout, for the photos step")
     args = parser.parse_args()
-    steps = args.steps or (["photos"] if args.website else []) + ["office", "cards", "pdf", "previews"]
+    steps = args.steps or (["photos"] if args.website else []) + ["table", "office", "cards", "pdf", "previews"]
     for step in steps:
         if step == "photos":
             if not args.website:

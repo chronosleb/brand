@@ -2,6 +2,7 @@
 :root {
   --chronos-red: #b12129; /* Chronos Red: the logo and buttons, in both looks */
   --chronos-steel: #71787d; /* Steel: 3D renders and icons (from the posters) */
+  --chronos-cream: #f6f1e6; /* Cream: the words on the printed table, and its paper */
   --chronos-night-background: #0b161d; /* Night: the page; the navbar, the film and the footer in both looks */
   --chronos-night-surface: #132430; /* Night: cards and panels (the red text needs it for contrast) */
   --chronos-night-surface-2: #243b49; /* Night: raised elements */

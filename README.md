@@ -6,7 +6,7 @@ we publish matches.
 
 ![Chronos](templates/link-preview-1200x630.png)
 
-**New here? Read the [brand guide](Chronos-brand-guide.pdf)** (PDF, 13 pages):
+**New here? Read the [brand guide](Chronos-brand-guide.pdf)** (PDF, 15 pages):
 the logo, the colours, the type and how they look together.
 
 ## Open decisions
@@ -32,9 +32,10 @@ recognise Chronos.
 | | File | Use it for |
 |---|---|---|
 | ![Wordmark](logo/png/chronos-wordmark-red-600w.png) | [`logo/svg/chronos-wordmark-red.svg`](logo/svg/chronos-wordmark-red.svg) | The main logo: documents, slides, the website |
-| | `chronos-wordmark-white.svg`, `-black.svg` | On photos or coloured backgrounds; one-colour printing |
+| | `chronos-wordmark-white.svg`, `-black.svg` | On dark, red and photo grounds; one-colour printing |
+| | `chronos-wordmark-cream.svg` | On the red table, where the words are cream too |
 | ![Gear](logo/png/chronos-mark-red-64.png) | [`logo/svg/chronos-mark-red.svg`](logo/svg/chronos-mark-red.svg) | Where the full name doesn't fit: icons, stamps, merch |
-| | `chronos-mark-white.svg`, `-black.svg` | Same, on colour or in one colour |
+| | `chronos-mark-white.svg`, `-black.svg`, `-cream.svg` | Same, on colour, in one colour, or on the red table |
 
 PNGs in several sizes are in [`logo/png/`](logo/png). Use the SVG whenever the
 app accepts it: it stays sharp at any size.
@@ -63,20 +64,23 @@ app accepts it: it stays sharp at any size.
 
 ## Colours
 
-The team's palette, **Night** for the dark look and **Day** for the light
-one, taken from the printed "Explore your future" posters (agreed December
-2026). The website uses exactly these, or one of them with some
-transparency.
+The team's palette, taken from the printed "Explore your future" posters
+(agreed December 2026). The website uses exactly these, or one of them with
+some transparency. Use them as the website does: large flat areas with square
+corners, one colour beside the other, and few of them at a time.
 
-**In both looks:**
+**Everywhere:**
 
 | Name | Hex | Use |
 |---|---|---|
 | Chronos Red | `#b12129` | The logo and buttons |
+| Cream | `#f6f1e6` | Words and the logo on the red table |
 | Steel | `#71787d` | 3D renders and icons |
 
-**Night** (dark: the navbar, the homepage film and the footer are Night in
-both looks):
+The red table itself is printed in two inks, slate and red, in nine tones
+each: the guide shows them.
+
+**Night** (on dark grounds):
 
 | Name | Hex | Use |
 |---|---|---|
@@ -87,12 +91,12 @@ both looks):
 | Text | `#e3ecef` | Text (15.3:1 on the background) |
 | Muted | `#9db0ba` | Secondary text and labels (8.2:1) |
 | Red text | `#ff6f6a` | Red words and links (6.7:1) |
-| Red deep | `#9c3231` | Red grounds, such as the headline's box |
+| Red deep | `#9c3231` | Red grounds: a whole page, a column |
 | Secondary | `#3c82a2` | The poster blue |
 | Accent | `#8fd0ea` | — |
 | Success, Warning, Info | `#4fc79a`, `#f2b35b`, `#6db8dd` | Messages |
 
-**Day** (light):
+**Day** (on light grounds):
 
 | Name | Hex | Use |
 |---|---|---|
@@ -108,7 +112,7 @@ both looks):
 | Accent | `#2b6f8f` | — |
 | Success, Warning, Info | `#1f7a55`, `#8f5c00`, `#2b6f8f` | Messages |
 
-White text on Chronos Red reaches 6.7:1, so buttons pass in both looks. Put
+White text on Chronos Red reaches 6.7:1, so buttons pass on both grounds. Put
 Night's red text on Night's surface, not surface 2, where it falls under
 4.5:1. Every colour, with what it's for, is in
 [`colours/colours.json`](colours/colours.json), and as CSS variables in
@@ -119,58 +123,49 @@ Night's red text on Night's surface, not surface 2, where it falls under
 The website's type, all free
 ([SIL Open Font License](fonts/README.md)):
 
-- **Bricolage Grotesque** for headlines: extra bold, set tight, in sentence
-  case ("Build it here").
-- **Figtree** for text, and for small labels in capitals with wide spacing.
-- **Newsreader italic** for one word in a headline, in red ("Put to *work*.").
+- **Bricolage Grotesque** for titles: extra bold, very large, set tight, in
+  sentence case. Never italic. One word in a title may be red, in the same
+  letters.
+- **Figtree** for text and everything small. Small lines are written like any
+  other: no capitals, no wide spacing.
 
 To install them on your laptop, download them from Google Fonts:
-[Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque),
-[Figtree](https://fonts.google.com/specimen/Figtree),
-[Newsreader](https://fonts.google.com/specimen/Newsreader). The web versions
-the website uses are in [`fonts/`](fonts).
-
-Space Grotesk and DM Mono, the first site's fonts, are still in `fonts/` only
-because the website's older style sheets still load them. They aren't the
-brand's type: don't use them for anything new.
+[Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque)
+and [Figtree](https://fonts.google.com/specimen/Figtree). The web versions the
+website uses are in [`fonts/`](fonts).
 
 ## Templates
 
 In [`templates/`](templates): the PNG is ready to post; open the SVG in Figma
 or Inkscape to change the text. Install Bricolage Grotesque and Figtree first.
 
-They take the website's look: the label "Lebanese engineering lab and
-startup incubator" and the homepage's headline, "Build it here", white on a
-red box. The words are the website's own. Each comes in the website's two
-looks:
+They take the website's first screen: the red table seen from above, with the
+people along its far side and the words in cream on the red. The words are the
+website's own: "This room is full of people who stayed." There is one look,
+like the website's; the light versions from before January 2027 are gone.
 
-- **Dark** (`name.png`): Night's background and the white wordmark, as on
-  the website's navbar. The default: it stands out on the white pages of
-  LinkedIn, X, Facebook, YouTube and GitHub, and matches the homepage's film.
-- **Light** (`name-light.png`): Day's background and the red wordmark. For
-  dark-mode apps, where the dark version would merge with the page; for
-  printed or light documents and slides; or to pair with a light post.
+**The table alone** is [`templates/red-table.png`](templates/red-table.png)
+(4350 × 3330), for anything that isn't in the list. Keep the words on the red,
+never on a person, a hand or a paper, and put nothing over the picture: no
+filter, no shadow, no fade.
 
-Pick one look per profile and keep the banner, posts and link previews in
-it.
-
-| Template (`.png`, `-light.png`) | Size | For |
+| Template (`.png`, `.svg`) | Size | For |
 |---|---|---|
 | `link-preview-1200x630` | 1200 × 630 | The picture shown when a link is shared (WhatsApp, LinkedIn, Slack) |
 | `social-post-1080x1080` | 1080 × 1080 | Instagram, LinkedIn and X posts |
 | `linkedin-page-cover-1584x268` | 1584 × 268 | The Chronos LinkedIn company page's cover: LinkedIn's exact shape (as 1128 × 191) at the largest size it keeps, so its cropper changes nothing |
 | `linkedin-banner-1584x396` | 1584 × 396 | A team member's personal LinkedIn profile banner |
 | `x-header-1500x500` | 1500 × 500 | The X (Twitter) header: large text right of the round profile picture; X shows it about 600 px wide and may crop 60 px top and bottom, or 125 px at each side |
-| `facebook-cover-1702x630` | 1702 × 630 | The Facebook page cover (twice 851 × 315; Facebook also crops it to 16:9 from the left, so the text stays in the left two thirds) |
+| `facebook-cover-1702x630` | 1702 × 630 | The Facebook page cover (twice 851 × 315; Facebook also crops it to 16:9 from the left, so the words stay in the left two thirds) |
 | `youtube-banner-2560x1440` | 2560 × 1440 | The YouTube channel banner; the text stays in the middle 1546 × 423 that every device shows |
 | `github-banner-1280x400` | 1280 × 400 | The GitHub organisation page |
 | `github-social-preview-1280x640` | 1280 × 640 | A repo's preview picture (the repo's Settings > Social preview) |
 
 On every profile the profile picture covers part of the banner (usually the
-bottom-left corner): the banners keep that corner empty. The LinkedIn and X
-covers have larger text, because both platforms shrink them a lot (to about
-790 and 600 px wide). Upload the PNG; for Instagram, use the avatar and the
-square post.
+bottom-left corner): the banners keep their words out of that corner. LinkedIn
+and X shrink their covers a lot (to about 790 and 600 px wide), so the words
+there are large. Upload the PNG; for Instagram, use the avatar and the square
+post.
 
 ### Email signature
 
@@ -198,7 +193,7 @@ from before January 2027 load `chronos-mark-red-256.png` and
 
 - **[`templates/slides/`](templates/slides)**: the slide template for
   PowerPoint, Keynote and Google Slides (`chronos-slides.pptx`, twelve
-  layouts in both looks), an HTML deck, and `AI-BRIEF.md`, the brief to give
+  layouts, each on dark and on light), an HTML deck, and `AI-BRIEF.md`, the brief to give
   Claude, ChatGPT or Gemini so the decks they make are on-brand. Claude Code
   in this repo also has the `chronos-slides` skill.
 - **[`templates/documents/`](templates/documents)**: the letterhead and
@@ -207,8 +202,8 @@ from before January 2027 load `chronos-mark-red-256.png` and
   pages print to PDF from the browser; the Word files open in Google Docs.
 
 Each folder's README says how to use and rebuild them. Real invoices are made
-in the team's invoicing tool (invoices.chronosleb.com), which prints the same
-sheet as `templates/documents/invoice.html`.
+in the team's invoicing tool (invoices.chronosleb.com);
+`templates/documents/invoice.html` is for when it isn't at hand.
 
 ## Changing the kit
 
@@ -219,11 +214,16 @@ python3 scripts/build.py
 ```
 
 - **Sources:** the two red SVGs in `logo/svg/`, `colours/colours.json` (the
-  team's palette), the fonts, and the template designs in `scripts/build.py`.
+  team's palette), the fonts, `templates/red-table.png`, and the template
+  designs in `scripts/build.py`.
 - **Generated** (don't edit by hand): the other SVGs and every PNG,
   `colours/colours.css`, and the images in `templates/`.
-- **The brand guide:** after that, `python3 scripts/build_guide.py` prints
-  `Chronos-brand-guide.pdf` from the kit's own files (it needs Chrome). Its
+- **The red table** is a 3D scene of the website's first screen, rendered from
+  above and printed in two inks. The scene isn't in this repo: the lab keeps
+  it. Every banner, cover and card cuts its part from the one picture.
+- **The brand guide:** last of all, `python3 scripts/build_guide.py` prints
+  `Chronos-brand-guide.pdf` from the kit's own files (it needs Chrome and
+  `pdftoppm`). Its
   pages are in that script, their styles in `scripts/guide-template.html`.
 - **Written by hand:** `templates/email-signature.html` (the two signatures are
   in its script). Its picture comes from the website's first screen:
@@ -247,8 +247,7 @@ and logo:
   gets a pull request here too, and the other way round. The website's
   `AGENTS.md` says the same.
 - **`scripts/check_website.py` checks it.** It reads the website's
-  development branch on GitHub and fails if it uses a colour, in either
-  look, that isn't in `colours/colours.json` (or one of them with some
+  development branch on GitHub and fails if it uses a colour that isn't in `colours/colours.json` (or one of them with some
   transparency), or if its logos or fonts differ from the files here:
 
   ```bash

@@ -2,10 +2,10 @@
 
 Templates for every document Chronos sends or keeps: letters, proposals,
 reports, certificates, business cards, a one-pager, memos, minutes and
-spreadsheets. They share one look: white paper in the Day palette, the
-red wordmark on top, Bricolage Grotesque for headlines, Figtree for text, and
-the contact line and page numbers in the footer. Night (dark) is only for
-covers and the back of the business card.
+spreadsheets. They share the website's look: white paper, large Bricolage
+Grotesque titles, Figtree text, thin rules and square corners, with the
+contact line and page numbers in the footer. Covers, the certificate's top and
+the back of the business card are the red table, with cream words on the red.
 
 Every fact in them is the website's own (chronosleb.com: `src/data/` and the
 page headlines of chronosleb/chronos-website). What isn't known yet is in
@@ -22,7 +22,7 @@ The company profile is not in this repo: it is kept internally.
 | [`letterhead.pdf`](letterhead.pdf) | The blank letterhead, to print on | Any printer |
 | [`proposal.html`](proposal.html) | A proposal or quotation: cover, summary, about Chronos, scope, deliverables, timeline, price (totals add up as you type), terms, signatures | Chrome or Edge |
 | [`proposal.docx`](proposal.docx) | The same proposal in Word | Word, Google Docs |
-| [`invoice.html`](invoice.html) | An invoice, quote or receipt when the invoicing tool isn't at hand: the same sheet invoices.chronosleb.com prints. Lines add up as you type | Chrome or Edge |
+| [`invoice.html`](invoice.html) | An invoice, quote or receipt when the invoicing tool isn't at hand: the same parts as the sheet of invoices.chronosleb.com. Lines add up as you type | Chrome or Edge |
 | [`report.docx`](report.docx) | Project and student reports: cover, contents, headings, figure and table captions, a styled table, a callout | Word, Google Docs |
 | [`certificate.html`](certificate.html) | Certificates of completion for the programs: pick the program, type the name, dates and signatories. A4 landscape, edge to edge | Chrome or Edge |
 | [`certificate-sample.pdf`](certificate-sample.pdf) | A sample (the name and number are examples) | |
@@ -35,7 +35,7 @@ The company profile is not in this repo: it is kept internally.
 | [`spreadsheet.xlsx`](spreadsheet.xlsx) | Internal tables: a branded table to copy, with dates, dollars and Lebanese pounds; a sample; the cell styles | Excel, Google Sheets |
 | `one-pager.html` | The source of the one-pager's PDF | |
 | `chronos-print.css`, `chronos-fill.js` | The look and the typing that every HTML document here shares | |
-| `assets/` | The website's photos and renders, sized for print | |
+| `assets/` | The website's photos, and the parts of the red table, sized for print | |
 | `preview/` | Pictures of each document, for this page and pull requests | |
 
 ## In the browser (the `.html` files)
@@ -67,15 +67,15 @@ total. Prices are in US dollars: the note under the table says so.
 
 **Certificate.** Choose the program in the toolbar: its name, theme, the
 website's description and its duration fill in. Give each certificate its own
-number (for example `CHR-PU-2027-0001`); the side panel tells anyone checking
-it to write to team@chronosleb.com with that number. Leave **Hours** empty to
+number (for example `CHR-PU-2027-0001`); the line under it tells anyone
+checking it to write to team@chronosleb.com with that number. Leave **Hours** empty to
 leave it off.
 
 **Business card.** 85 × 55 mm with 3 mm of bleed (the PDF's pages are
 91 × 61 mm), text at least 4 mm inside the cut. Page 1 is the front, page 2
 the back. Tick **Crop marks** if the print shop wants them. Save one PDF per
 person, named after them (`business-card-rami-kronbi.pdf`). The PDF is in RGB;
-print shops convert it, so ask for a proof of the red and the dark back.
+print shops convert it, so ask for a proof of the reds.
 
 ## In Word
 
@@ -86,20 +86,20 @@ Open the `.docx` and type over the example text. The brand is in the
 |---|---|
 | Title | The document's title (Bricolage Grotesque) |
 | Heading 1, Heading 2 | Chapters and sections (they make the contents) |
-| Heading 3 | Small red capitals above a block |
+| Heading 3 | A small title above a block |
 | Normal | Text (Figtree 10 pt) |
 | Lead | A larger grey opening paragraph |
-| Label | Small grey capitals: labels, over details |
+| Label | A small grey line: what the value under it is |
 | Callout | A toned box for the one thing a reader must not miss |
-| Caption | Under figures and tables (Insert Caption numbers them) |
+| Caption | Under a figure, above a table (Insert Caption numbers them) |
 | Small | Notes and fine print |
-| Accent word | One word of a title, in red Newsreader italic |
-| Chronos Table | Tables: header row in small capitals, quiet rules |
+| Accent word | One word of a title, in red, in the same letters |
+| Chronos Table | Tables: a small grey header row, thin rules |
 
 - The fonts are **embedded**, so the files look right on computers without
   them. To keep them embedded when you save: File > Options > Save > **Embed
   fonts in the file** (Windows), or Word > Preferences > Save (Mac). Or
-  install the three fonts (links in the kit's [README](../../README.md#fonts)).
+  install the two fonts (links in the kit's [README](../../README.md#fonts)).
 - Page 1 has the letterhead (or a cover); from page 2 a small wordmark and
   the document's name sit at the top. The footer has the address and page
   numbers on every page but a cover.
@@ -109,9 +109,9 @@ Open the `.docx` and type over the example text. The brand is in the
 ## In Google Docs and Sheets
 
 Upload the file to Drive, then right-click it > **Open with > Google Docs**
-(or Sheets). The three fonts are Google Fonts, so Docs shows them; the
+(or Sheets). The two fonts are Google Fonts, so Docs shows them; the
 styles, the header and the footer come through. Two things to check: the
-cover's large grey gear may move (drag it back or delete it), and in Sheets
+cover's picture may move (drag it back to the page's corner), and in Sheets
 the cell styles become plain formatting. To reuse a document, use
 **File > Make a copy** of the one you converted.
 
@@ -176,4 +176,5 @@ or team), change the same words in `one-pager.html`, `proposal.html`,
 ![Certificate](preview/certificate.png)
 ![Business card](preview/business-card.png)
 ![One-pager](preview/one-pager.png)
+![Invoice](preview/invoice.png)
 ![Spreadsheet](preview/spreadsheet.png)

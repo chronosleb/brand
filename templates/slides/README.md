@@ -1,8 +1,9 @@
 # Slides
 
 The Chronos slide template, for PowerPoint, Keynote, Google Slides, a
-browser, and the AI assistants that make decks. Each comes in the
-website's two looks: **Night** (dark, the default) and **Day** (light, for
+browser, and the AI assistants that make decks. The cover and the last slide
+are the website's red table, a section is plain red; the slides between them
+come in two versions: **Night** (dark, the default) and **Day** (light, for
 printing and bright rooms). Pick one per deck.
 
 ![The layouts: Night on the left, Day on the right](preview/contact-sheet.png)
@@ -13,7 +14,6 @@ printing and bright rooms). Pick one per deck.
 | [`chronos-deck.html`](chronos-deck.html) | The same layouts as one HTML file: present it in a browser, print it to PDF, or hand it to an AI to fill in |
 | [`AI-BRIEF.md`](AI-BRIEF.md) | The brief to give Claude, ChatGPT or Gemini so their decks are on-brand |
 | [`preview/`](preview) | What each layout looks like (rendered by LibreOffice) |
-| [`assets/`](assets) | The example slides' pictures: stills from the homepage's film |
 
 The words on the example slides are the website's own (its headlines,
 programs, services, projects and team), or plain instructions where a
@@ -25,27 +25,25 @@ name you haven't checked.
 | Layout | For | Night | Day |
 |---|---|---|---|
 | Title | The cover | [preview](preview/night-01-title.png) | [preview](preview/day-01-title.png) |
-| Section | Opening a part of the deck, with its number on the red box | [preview](preview/night-02-section.png) | [preview](preview/day-02-section.png) |
+| Section | Opening a part of the deck: its number and a short title on plain red | [preview](preview/night-02-section.png) | [preview](preview/day-02-section.png) |
 | Title and text | Most slides: the title on the left, a few lines on the right | [preview](preview/night-03-title-and-text.png) | [preview](preview/day-03-title-and-text.png) |
 | Two columns | Two things side by side | [preview](preview/night-04-two-columns.png) | [preview](preview/day-04-two-columns.png) |
 | Picture and text | A picture on the right half | [preview](preview/night-05-picture-and-text.png) | [preview](preview/day-05-picture-and-text.png) |
 | Statement | One big line | [preview](preview/night-06-statement.png) | [preview](preview/day-06-statement.png) |
 | Three numbers | Three real figures | [preview](preview/night-07-three-numbers.png) | [preview](preview/day-07-three-numbers.png) |
 | Steps | A process in three or four steps | [preview](preview/night-08-steps.png) | [preview](preview/day-08-steps.png) |
-| People | Up to four people, a portrait and one title each | [preview](preview/night-09-people.png) | [preview](preview/day-09-people.png) |
+| People | Up to four people: the name, one title each, and a portrait for all of them or for none | [preview](preview/night-09-people.png) | [preview](preview/day-09-people.png) |
 | Quote | Someone's words and who said them | [preview](preview/night-10-quote.png) | [preview](preview/day-10-quote.png) |
 | Title only | A title and room for a chart, a table or cards | [preview](preview/night-11-title-only.png) | [preview](preview/day-11-title-only.png) |
-| Closing | "Build it here" and the contact details | [preview](preview/night-12-closing.png) | [preview](preview/day-12-closing.png) |
+| Closing | One last line on the red table, and the contact details | [preview](preview/night-12-closing.png) | [preview](preview/day-12-closing.png) |
 
 ## First, the fonts
 
-The template uses the website's fonts: **Bricolage Grotesque** (headlines),
-**Figtree** (text) and **Newsreader** (the one italic red word). Google
-Slides has them already. For PowerPoint and Keynote, install them from
-Google Fonts first:
-[Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque),
-[Figtree](https://fonts.google.com/specimen/Figtree),
-[Newsreader](https://fonts.google.com/specimen/Newsreader) ("Get font",
+The template uses the website's fonts: **Bricolage Grotesque** (titles) and
+**Figtree** (text). Google Slides has them already. For PowerPoint and
+Keynote, install them from Google Fonts first:
+[Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque)
+and [Figtree](https://fonts.google.com/specimen/Figtree) ("Get font",
 then "Download all"; on a Mac, open each `.ttf` and click Install; on
 Windows, right-click > Install for all users). Without them the slides fall
 back to other fonts and the text no longer fits as designed.
@@ -61,8 +59,8 @@ back to other fonts and the text no longer fits as designed.
 4. New slides get the footer and the slide number from **Insert > Header &
    Footer > Slide number** (and Footer, if you want the text) **> Apply to
    All**.
-5. To make the red word: select it, set the font to Newsreader, italic, not
-   bold, and the colour to the red in the theme colours (the fifth accent).
+5. To make the red word: select it and set its colour to the red in the theme
+   colours (the fifth accent). The font stays the same.
 
 To keep it as a template: **File > Save As > PowerPoint Template
 (.potx)**; File > New then offers it.
@@ -83,20 +81,20 @@ ones; pick one for a slide in the Format sidebar's slide layout list. **File
   the slides you want, and tick **Keep original theme**.
 
 **Slide > Edit theme** shows both masters and their layouts; **Slide > Apply
-layout** picks one for a slide. Google Slides has no letter spacing and no
-"all capitals" style, so the small labels come out a little tighter: type
-them in capitals. Turn slide numbers on with **Insert > Slide numbers**.
+layout** picks one for a slide. Google Slides has no letter spacing, so
+the titles come out a little wider. Turn slide numbers on with **Insert > Slide numbers**.
 
 The template keeps to what Google Slides imports: placeholders, plain
-rectangles, solid colours and PNG logos. It hasn't been tested in Google
+rectangles, solid colours, PNG logos and one JPEG (the red table). It hasn't been tested in Google
 Slides itself yet; if a layout comes out wrong there, open an issue with a
 screenshot.
 
 ## The HTML deck
 
 Open `chronos-deck.html` in a browser, from this folder: it loads the fonts
-from `../../fonts/` and the logos from `../../logo/svg/`, and nothing from
-the internet.
+from `../../fonts/`, the logos from `../../logo/svg/` and the red table from
+`../red-table.png` and its example photo from `../documents/assets/work/`, and
+nothing from the internet.
 
 - **Present:** right arrow, Space or a click for the next slide; left arrow
   or a click on the left third to go back; **F** for full screen.
@@ -107,7 +105,7 @@ the internet.
   background graphics on: one 16:9 slide per page.
 - **Edit:** one `<section>` per slide, with the layout as its class. The
   comment at the top of the file lists the layouts and what goes in each;
-  the script adds the logo, the footer and the slide number.
+  the script adds the logo, the red table, the footer and the slide number.
 
 ## With Claude, ChatGPT or Gemini
 

@@ -15,17 +15,19 @@ build the files.
 - **HTML deck** (to present from a browser, or print to PDF):
   `templates/slides/chronos-deck.html`. Copy it, keep its `<style>` and
   `<script>`, replace the `<section>`s. Each section's class is its layout
-  (the list is at the top of the file); the script adds the logo, gear,
-  footer and slide number. One look per deck: `data-look` on `<html>`.
+  (the list is at the top of the file); the script adds the logo, the red
+  table, the footer and the slide number. One look per deck: `data-look` on `<html>`.
 - **PowerPoint, Keynote or Google Slides:** `templates/slides/chronos-slides.pptx`,
   with python-pptx (below). Every slide comes from a named layout.
 
-Its fonts and logos load from `../../fonts/` and `../../logo/svg/`, so an
+Its fonts, logos and picture load from `../../fonts/`, `../../logo/svg/` and
+`../red-table.png`, so an
 HTML deck works next to the template, in `templates/slides/`. Work there,
 then print it to PDF to share (Chrome: `--headless --print-to-pdf`; one
 16:9 slide per page). Don't commit decks to this repo: it holds templates.
 To share the HTML itself, put it in a folder with copies of `fonts/` and
-`logo/svg/`, and change `../../` to `./` in it.
+`logo/svg/` and `red-table.png`, and change `../../` and `../` to `./` in it; its pictures
+(the example loads one from `templates/documents/assets/work/`) go along too.
 
 ## PowerPoint with python-pptx
 
@@ -56,18 +58,16 @@ def add(name):
     return slide
 
 def red_word(paragraph, word, night=True):
-    """The one red word: Newsreader italic, regular weight."""
+    """The one red word, in the title's own letters."""
     run = paragraph.add_run()
     run.text = word
-    run.font.name, run.font.italic, run.font.bold = "Newsreader", True, False
     run.font.color.rgb = RGBColor.from_string("FF6F6A" if night else "9C3231")
 
 s = add("Night · Title and text")
-s.placeholders[13].text = "THE LAB"          # labels: type them in capitals
 p = s.shapes.title.text_frame.paragraphs[0]
-p.text = "What we build "
-red_word(p, "here")
-p.add_run().text = "."
+p.text = "From "
+red_word(p, "your idea")
+p.add_run().text = " to a product."
 s.placeholders[1].text = "The lab is a working environment for electronics, design, fabrication and assembly."
 prs.save("deck.pptx")
 ```
@@ -76,18 +76,18 @@ Placeholders by layout (the same in Night and Day; `placeholders[idx]`):
 
 | Layout | idx |
 |---|---|
-| Title | 13 label, 0 title, 1 subtitle, 14 presenter and date |
-| Section | 14 number (two digits), 0 title, 15 one line |
-| Title and text | 13 label, 0 title, 1 text (level 2 paragraphs are list items) |
-| Two columns | 13 label, 0 title, 14 and 16 headings, 15 and 17 texts |
-| Picture and text | 13 label, 0 title, 1 text, 14 picture (`insert_picture`) |
-| Statement | 13 label, 0 the line |
-| Three numbers | 13 label, 0 title; column i (0–2): 14+3i number, 15+3i what it counts, 16+3i note |
-| Steps | 13 label, 0 title; step i (0–3): 14+3i number, 15+3i title, 16+3i text |
-| People | 13 label, 0 title; person i (0–3): 14+3i portrait (`insert_picture`), 15+3i name, 16+3i title |
-| Quote | 13 label, 0 the quote, 14 name, 15 title and organisation |
-| Title only | 13 label, 0 title; the rest is yours, in the palette |
-| Closing | 13 label; the rest is fixed |
+| Title | 0 title, 1 subtitle, 14 presenter and date |
+| Section | 14 number, 0 title, 15 one line |
+| Title and text | 0 title, 1 text (level 2 paragraphs are list items) |
+| Two columns | 0 title, 14 and 16 headings, 15 and 17 texts |
+| Picture and text | 0 title, 1 text, 14 picture (`insert_picture`) |
+| Statement | 0 the line |
+| Three numbers | 0 title; column i (0–2): 14+3i number, 15+3i what it counts, 16+3i note |
+| Steps | 0 title; step i (0–3): 14+3i number, 15+3i title, 16+3i text |
+| People | 0 title; person i (0–3): 14+3i portrait (`insert_picture`), 15+3i name, 16+3i title |
+| Quote | 0 the quote, 14 name, 15 title and organisation |
+| Title only | 0 title; the rest is yours, in the palette |
+| Closing | 0 the last line; the rest is fixed |
 
 Remove the placeholders a slide doesn't use
 (`ph._element.getparent().remove(ph._element)`): an empty one shows its

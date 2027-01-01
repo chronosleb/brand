@@ -87,6 +87,9 @@
     }
     el.addEventListener("paste", plainPaste);
     el.addEventListener("input", () => {
+      // A browser leaves a line break in a field one has emptied: take it out,
+      // so that an optional field shows its hint and prints nothing.
+      if (!el.textContent.trim() && !el.hasAttribute("data-multiline")) el.textContent = "";
       const value = el.hasAttribute("data-multiline") ? el.innerHTML : el.textContent;
       store.set(name, value);
       fields(name).forEach((other) => {
