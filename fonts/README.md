@@ -14,6 +14,7 @@ uses:
 | File | Font | Use | Copyright |
 | --- | --- | --- | --- |
 | `bricolage-grotesque-latin.woff2` | Bricolage Grotesque, variable: weight 600–800, optical size 12–96 | Headlines | Copyright 2022 The Bricolage Grotesque Project Authors ([ateliertriay/bricolage](https://github.com/ateliertriay/bricolage)) |
+| `bricolage-grotesque-800-latin.woff2` | Bricolage Grotesque, weight 800 only, optical size 12–96 | Headlines: nearly all are 800, and this file is half as heavy | The same |
 | `figtree-latin.woff2` | Figtree, variable: weight 400–800 | Text and labels | Copyright 2022 The Figtree Project Authors ([erikdkennedy/figtree](https://github.com/erikdkennedy/figtree)) |
 | `newsreader-italic-latin.woff2` | Newsreader Italic, variable: weight 400–500; basic Latin and quotes | One word in a headline | Copyright 2020 The Newsreader Project Authors ([productiontype/Newsreader](https://github.com/productiontype/Newsreader)) |
 

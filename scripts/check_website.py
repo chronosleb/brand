@@ -8,9 +8,9 @@
 It checks three things, and with --github a fourth, and exits with 1 if any
 differs:
 
-1. Colours: every colour the website's stylesheets set (the redesign's
-   tokens and rules, and the rover story's mapping) is one of the colours in
-   colours/colours.json, or one of them with some transparency.
+1. Colours: every colour the website's stylesheets set (every .css file in
+   src/styles/redesign/) is one of the colours in colours/colours.json, or one
+   of them with some transparency.
 2. Logos: every brand mark the website has (each SVG in src/assets/brand/)
    is in logo/svg/ here, the same file.
 3. Fonts: every font the website's stylesheets load is in fonts/ here, the
@@ -34,9 +34,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "chronosleb/chronos-website"
 
-# The website's files that set colours and load fonts, and where its logos are.
-STYLESHEETS = ["src/styles/redesign/redesign.css", "src/styles/redesign/rover.css"]
-FONT_RULES = ["src/styles/redesign/fonts.css", "src/styles/fonts.css"]
+# Where the website's stylesheets and its logos are. Every stylesheet in the
+# folder is read, so a new or a renamed one is checked too.
+STYLES = "src/styles/redesign"
 LOGOS = "src/assets/brand"
 NAMED = {"white": "#ffffff", "black": "#000000"}
 # Grounds that continue a picture's own backdrop on the website: they match the
@@ -132,8 +132,12 @@ def main():
     problems = []
 
     # 1. Colours
-    for sheet in STYLESHEETS:
-        for colour, written, line in colours_in(read(sheet).decode()):
+    sheets = {f"{STYLES}/{name}": "" for name in listing(STYLES) if name.endswith(".css")}
+    if not sheets:
+        problems.append(f"styles  {STYLES}/ has no stylesheet: say in this script where they are now")
+    for sheet in sheets:
+        sheets[sheet] = read(sheet).decode()
+        for colour, written, line in colours_in(sheets[sheet]):
             if colour not in palette and colour not in PICTURE_GROUNDS:
                 problems.append(f"colour  {sheet}:{line}  {written} is not in colours/colours.json")
 
@@ -148,17 +152,18 @@ def main():
             problems.append(f"logo    {LOGOS}/{name} differs from logo/svg/{name}")
 
     # 3. Fonts
-    for rules in FONT_RULES:
-        try:
-            css = read(rules).decode()
-        except Exception:
-            continue
-        for name in sorted(set(re.findall(r"fonts/([\w.-]+\.woff2)", css))):
-            kit_font = ROOT / "fonts" / name
-            if not kit_font.exists():
-                problems.append(f"font    {rules} loads {name}, which isn't in fonts/")
-            elif read(f"src/assets/fonts/{name}") != kit_font.read_bytes():
-                problems.append(f"font    {name} differs between the website and fonts/")
+    loaded = {}
+    for sheet, css in sheets.items():
+        for name in re.findall(r"fonts/([\w.-]+\.woff2)", css):
+            loaded.setdefault(name, sheet)
+    if sheets and not loaded:
+        problems.append(f"font    no stylesheet in {STYLES}/ loads a font: say in this script where they are now")
+    for name, sheet in sorted(loaded.items()):
+        kit_font = ROOT / "fonts" / name
+        if not kit_font.exists():
+            problems.append(f"font    {sheet} loads {name}, which isn't in fonts/")
+        elif read(f"src/assets/fonts/{name}") != kit_font.read_bytes():
+            problems.append(f"font    {name} differs between the website and fonts/")
 
     # 4. The GitHub page
     if args.github:
