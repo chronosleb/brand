@@ -63,7 +63,8 @@ logo/svg/      the logos; the two *-red.svg files are the sources
 logo/png/      generated PNGs; logo/icons/: generated avatars and icons
 colours/       colours.json (source: the team's palette) and colours.css (generated)
 fonts/         the web fonts and their licences
-templates/     generated social and banner templates; email-signature.html (by hand)
+templates/     red-table.png (source: the picture every banner and cover is cut from);
+               generated social and banner templates; email-signature.html (by hand)
                and its picture (build_signature.py), which sent emails load: never move it
 templates/slides/      the slide template (.pptx), the HTML deck, AI-BRIEF.md (build_slides.py)
 templates/documents/   letterhead, proposal, report, invoice, certificate, cards, one-pager (build_documents.py)
