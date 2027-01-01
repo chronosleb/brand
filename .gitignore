@@ -16,3 +16,4 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.swp
+__pycache__/
