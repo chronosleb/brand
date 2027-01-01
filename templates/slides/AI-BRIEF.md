@@ -84,13 +84,14 @@ Two fonts, both free on Google Fonts:
   above a title.
 
 **One word** of a title may be in the red text colour, in the same letters:
-"From your idea to a **product**." Many titles have none.
+"From **your idea** to a product." Many titles have none.
 
 Sizes on the 1280 × 720 slide (points in PowerPoint): section title 117 px
-(88 pt); statement 101 px (76 pt); cover and closing 96 px (72 pt); big numbers
-107 px (80 pt); slide title 61 px (46 pt); small titles 26 px (19.5 pt); text
-22 to 24 px (17 to 18 pt); captions 17 to 18.5 px (13 to 14 pt); the footer
-13.5 px (10 pt), the smallest anything gets.
+(88 pt); big numbers 107 px (80 pt); statement 101 px (76 pt); cover and closing
+96 px (72 pt); slide title 61 px (46 pt); a section's number 59 px (44 pt); small
+titles 26 px (20 pt); text 24 px (18 pt), in two columns and lists 21 px
+(15.5 pt); names and what a number counts 20 px (15 pt); captions 17 to 18.5 px
+(13 to 14 pt); the footer 13.5 px (10 pt), the smallest anything gets.
 
 ## The grid
 

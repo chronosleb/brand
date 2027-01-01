@@ -411,7 +411,7 @@ def title_ph(t, look, box=None, prompt="Slide title in sentence case"):
 
 def lay_cover(t, look, pics):
     t.picture(pics["table"], (0, 0, W, H), "The red table", "")
-    t.placeholder(look, "ctrTitle", 0, "Title", (56, 300, 1168, 190), "cover", "Title of the talk")
+    t.placeholder(look, "ctrTitle", 0, "Title", (60, 300, 1164, 190), "cover", "Title of the talk")
     t.placeholder(look, "subTitle", 1, "Subtitle", (62, 504, span(8), 62), "covertext",
                   "One line that says what this deck is for")
     t.picture(pics["wordmark-cream"], (62, 628, 190, 190 / WORDMARK_RATIO), "Chronos wordmark", "Chronos")
@@ -494,15 +494,15 @@ def lay_steps(t, look, pics):
 
 
 def lay_people(t, look, pics):
-    title_ph(t, look, (M, TOP, span(12), 64))
+    title_ph(t, look)
     for i in range(4):
         x = col(3 * i)
-        t.rect((x, 160, span(3), 2), look["head"])
-        t.placeholder(look, "body", 15 + 3 * i, f"Name {i + 1}", (x, 176, span(3), 28), "label", "Name Surname",
+        t.rect((x, 264, span(3), 2), look["head"])
+        t.placeholder(look, "body", 15 + 3 * i, f"Name {i + 1}", (x, 286, span(3), 58), "subhead", "Name Surname",
                       autofit=False)
-        t.placeholder(look, "body", 16 + 3 * i, f"Title {i + 1}", (x, 206, span(3), 44), "caption", "Title",
+        t.placeholder(look, "body", 16 + 3 * i, f"Title {i + 1}", (x, 348, span(3), 28), "small", "Title",
                       autofit=False)
-        t.placeholder(look, "pic", 14 + 3 * i, f"Portrait {i + 1}", (x, 260, span(3), 352), "caption", "Portrait",
+        t.placeholder(look, "pic", 14 + 3 * i, f"Portrait {i + 1}", (x, 392, span(3), 220), "caption", "Portrait",
                       fill=look["surface"], anchor="ctr", align="ctr")
     footer(t, look, pics)
 
@@ -527,7 +527,7 @@ CONTACTS = ["team@chronosleb.com", "+961 71 170 226", "chronosleb.com", "VFWM+H4
 
 def lay_closing(t, look, pics):
     t.picture(pics["table"], (0, 0, W, H), "The red table", "")
-    t.placeholder(look, "title", 0, "Last line", (56, 300, 1168, 190), "cover", "One last line")
+    t.placeholder(look, "title", 0, "Last line", (60, 300, 1164, 190), "cover", "One last line")
     t.picture(pics["wordmark-cream"], (62, 540, 190, 190 / WORDMARK_RATIO), "Chronos wordmark", "Chronos")
     for value, (x, w) in zip(CONTACTS, [(62, 260), (350, 200), (560, 200), (880, 344)]):
         t.text(look, (x, 636, w, 30), [value], "contact", name=value, align="r" if x == 880 else "l")
@@ -638,6 +638,13 @@ def layout_xml(look, name, kind, tree):
     ).encode()
 
 
+# What the example photos show, for screen readers.
+PHOTOS = {
+    "drone": "The drone Chronos built, held over a workbench",
+    "robot": "The landmine robot on its tracks, on the floor of a workshop",
+}
+
+
 # --- Example slides ---------------------------------------------------------------------------
 # One per layout in each look, in the website's own words (src/data/identity.js,
 # services.js, programs.js, work.js, people.js and its headlines) or in plain
@@ -652,7 +659,7 @@ EXAMPLES = {
         ),
         "section": dict(
             ph={14: ["1"], 0: ["Programs"],
-                15: ["High school program, university bootcamps and final-year projects."]},
+                15: ["Pre-University Program, Applied Skills Training and Product Development."]},
         ),
         "title-and-text": dict(
             ph={0: ["What we build in the lab"],
@@ -676,7 +683,7 @@ EXAMPLES = {
             pic={14: "drone"},
         ),
         "statement": dict(
-            ph={0: [["From your idea to a ", (RED_, "product"), "."]]},
+            ph={0: [["From ", (RED_, "your idea"), " to a product."]]},
         ),
         "three-numbers": dict(
             ph={0: ["Flight software for drones\nthat lose a rotor"],
@@ -782,7 +789,7 @@ EXAMPLES = {
                 ("Program", "For", "Length"),
                 ("Pre-University Program", "Grades 11–12", "10 sessions"),
                 ("Applied Skills Training", "University students & recent graduates", "2–3 months per module"),
-                ("Product Development", "University teams, such as final-year projects", "Agreed per project"),
+                ("Product Development", "University teams & Chronos-initiated development teams", "Project development"),
             ],
         ),
         "closing": dict(ph={0: ["From your idea to a product."]}),
@@ -804,9 +811,9 @@ NOTES = {
     "steps": "A process in three or four steps. Leave a step empty and it doesn't show when you present or print.",
     "people": "Up to four people: a portrait in the frame (Insert > Picture), the name and one title each. Use all "
               "the portraits or none: the example has none.",
-    "quote": "A quote in the speaker's own words, in quotation marks, four lines at most, then who said it.",
+    "quote": "A quote in the speaker's own words, in quotation marks, three lines at most, then who said it.",
     "title-only": "A title and an empty area for a chart, a table or a diagram. Keep to the palette: the surface "
-                  "colour for panels, the border colour for rules, Chronos Red for one highlight.",
+                  "colour for panels, the border colour for rules, Chronos Red for a chart's first series.",
     "closing": "The last slide, on the red table: one last line and the contact details.",
 }
 
@@ -992,7 +999,8 @@ def build(tmp):
             for idx, paras in example.get("ph", {}).items():
                 set_text(look, slide.placeholders[idx], paras)
             for idx, pic in example.get("pic", {}).items():
-                slide.placeholders[idx].insert_picture(str(pics[pic]))
+                photo = slide.placeholders[idx].insert_picture(str(pics[pic]))
+                photo._element.nvPicPr.cNvPr.set("descr", PHOTOS[pic])
             # Leave out the placeholders an example doesn't fill (an empty
             # step, an unused label), as a person would.
             filled = set(example.get("ph", {})) | set(example.get("pic", {}))

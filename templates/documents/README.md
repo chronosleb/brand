@@ -91,7 +91,7 @@ Open the `.docx` and type over the example text. The brand is in the
 | Lead | A larger grey opening paragraph |
 | Label | A small grey line: what the value under it is |
 | Callout | A toned box for the one thing a reader must not miss |
-| Caption | Under figures and tables (Insert Caption numbers them) |
+| Caption | Under a figure, above a table (Insert Caption numbers them) |
 | Small | Notes and fine print |
 | Accent word | One word of a title, in red, in the same letters |
 | Chronos Table | Tables: a small grey header row, thin rules |

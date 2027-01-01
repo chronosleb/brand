@@ -93,7 +93,8 @@ screenshot.
 
 Open `chronos-deck.html` in a browser, from this folder: it loads the fonts
 from `../../fonts/`, the logos from `../../logo/svg/` and the red table from
-`../red-table.png`, and nothing from the internet.
+`../red-table.png` and its example photo from `../documents/assets/work/`, and
+nothing from the internet.
 
 - **Present:** right arrow, Space or a click for the next slide; left arrow
   or a click on the left third to go back; **F** for full screen.

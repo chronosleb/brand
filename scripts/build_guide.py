@@ -114,7 +114,7 @@ page("""
 <dl class="short">
   <div><dt>Name</dt><dd><b>Chronos</b>, always written like that. Only the logo sets it in capitals. Not Chronos Lab.</dd></div>
   <div><dt>What we are</dt><dd>Lebanese engineering lab and startup incubator.</dd></div>
-  <div><dt>Logo</dt><dd>Red on light grounds, white on dark and red ones. Never redrawn.</dd></div>
+  <div><dt>Logo</dt><dd>Red on light grounds, white on dark and red ones, cream on the red table.</dd></div>
   <div><dt>Colours</dt><dd>Red, Night and Day, in large flat areas with square corners.</dd></div>
   <div><dt>Type</dt><dd>Bricolage Grotesque for titles, Figtree for everything else. No italics.</dd></div>
   <div><dt>Picture</dt><dd>The red table. The words lie on the red.</dd></div>
@@ -123,12 +123,13 @@ page("""
 """)
 
 # 3 The logo
-page(cols([
-    (NIGHT, WHITE, wm("white"), "White on Night", "And on every dark ground or photo"),
-    (DEEP, WHITE, wm("white"), "White on red", "Posters, covers, merch"),
+page("<h2>The logo</h2>" + cols([
     (DAY, NIGHT, wm("red"), "Red on Day", "The usual one: documents, light pages"),
-    (WHITE, NIGHT, wm("black"), "Black on white", "One-colour print, stamps, engraving"),
-]) + f'<h2 style="color:{WHITE}">The logo</h2>', "bleed")
+    (NIGHT, WHITE, wm("white"), "White on Night", "And on every dark ground or photo"),
+    (DEEP, WHITE, wm("white"), "White on red", "Plain red: slides, merch"),
+    (INK_RED[5], CREAM, wm("cream"), "Cream on the table", "Banners, covers, cards"),
+    (WHITE, NIGHT, wm("black"), "Black on white", "One-colour print, stamps"),
+]), "white logos")
 
 # 4 The gear
 page(cols([
@@ -141,7 +142,7 @@ page(cols([
 # 5 Space and size
 TOOTH = (
     f'<svg viewBox="0 0 720 511.75" aria-label="x is one gear tooth"><use href="#mk" fill="{RED}"/>'
-    f'<g stroke="{NIGHT}" stroke-width="6" fill="none"><path d="M300 425.75H640M300 511.25H640M625 425.75V511.25"/></g></svg>'
+    f'<g stroke="{NIGHT}" stroke-width="6" fill="none"><path d="M470 425.75H640M300 511.25H640M625 425.75V511.25"/></g></svg>'
 )
 page(f"""
 <h2>Give it room</h2>
@@ -177,7 +178,7 @@ blocks = [
     ("Chronos Red", RED, 19, WHITE, "Logo, buttons"), ("Deep red", DEEP, 17, WHITE, "Red grounds, a red word"),
     ("Night", NIGHT, 19, WHITE, "Dark grounds, titles"), ("Slate", SLATE, 13, WHITE, "The picture, text"),
     ("Blue", BLUE, 9, WHITE, "Now and then"), ("Fog", FOG, 8, NIGHT, "Rules"),
-    ("Cream", CREAM, 7, NIGHT, "Words on the table"), ("Day", DAY, 8, NIGHT, "Light grounds"),
+    ("Cream", CREAM, 8, NIGHT, "Words on the table"), ("Day", DAY, 8, NIGHT, "Light grounds"),
 ]
 page('<h2>Colours</h2><div class="blocks">' + "".join(
     f'<figure style="background:{hexc};color:{ink};flex-grow:{width}"><b>{name}</b><span>{use}</span>'
@@ -202,9 +203,12 @@ ROWS = [
 ]
 
 
+DAY_ROWS = {"red-text": "Red words, red grounds", "red-deep": "Red under the pointer"}
+
+
 def palette(look, name):
     rows = "".join(
-        f'<tr><td><i style="background:{C[f"{look}-{key}"]}"></i></td><th>{use}</th>'
+        f'<tr><td><i style="background:{C[f"{look}-{key}"]}"></i></td><th>{DAY_ROWS.get(key, use) if look == "day" else use}</th>'
         f'<td>{C[f"{look}-{key}"]}</td><td>{rgb(C[f"{look}-{key}"])}</td></tr>' for use, key in ROWS)
     return f'<section class="{look}"><h2>{name}</h2><table>{rows}</table></section>'
 

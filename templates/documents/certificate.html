@@ -24,7 +24,7 @@
 
   .band .display {
     position: absolute;
-    left: 14mm;
+    left: 15.5mm;
     bottom: 9mm;
     margin: 0;
     font-size: 60pt;
@@ -204,8 +204,8 @@
           <div><dt>Dates</dt><dd data-field="dates">27 December 2026 – 17 January 2027</dd></div>
           <div><dt>Duration</dt><dd data-field="duration">10 sessions</dd></div>
           <div><dt>Hours</dt><dd data-field="hours" data-optional data-hint="Optional"></dd></div>
-          <div><dt>Where</dt><dd data-field="where">Chronos lab, Beirut</dd></div>
-          <div><dt>Certificate no.</dt><dd data-field="code">CHR-PU-2026-0001</dd></div>
+          <div><dt>Where</dt><dd data-field="where">Chronos, Beirut</dd></div>
+          <div><dt>Certificate no.</dt><dd data-field="code">CHR-PU-2027-0001</dd></div>
         </dl>
         <p class="verify">To verify this certificate, write to team@chronosleb.com with its number.</p>
       </aside>
@@ -224,6 +224,7 @@
       theme: "Explore your future.",
       about: "A program of ten sessions in which students, in teams of two or three, design, build and program their own rover, combining programming, engineering design, 3D design and printing, electronics, AI and robotics.",
       duration: "10 sessions",
+      dates: "27 December 2026 – 17 January 2027",
       code: "CHR-PU-",
     },
     "applied-skills": {
@@ -231,6 +232,7 @@
       theme: "Knowledge into practice.",
       about: "Hands-on, theory-backed training in mechanical, electrical and electromechanical engineering, programming, architecture and civil engineering, and media.",
       duration: "2–3 months per module",
+      dates: "From – to",
       code: "CHR-AS-",
     },
     "product-development": {
@@ -238,8 +240,10 @@
       theme: "From ideas to production.",
       about: "Chronos develops products and incubates startups through two complementary paths: supporting university students in transforming their projects into viable products, and initiating its own projects that become new startups in Lebanon.",
       duration: "Project development",
+      dates: "From – to",
       code: "CHR-PD-",
     },
+    other: { program: "Name of the program", theme: "", about: "", duration: "Duration", dates: "From – to", code: "CHR-XX-" },
   };
   const select = document.getElementById("program");
   const saved = localStorage.getItem("chronos-doc:certificate:program-choice");
@@ -247,12 +251,7 @@
   select.addEventListener("change", () => {
     localStorage.setItem("chronos-doc:certificate:program-choice", select.value);
     const p = PROGRAMS[select.value];
-    if (!p) {
-      const el = document.querySelector('[data-field="program"]');
-      el.focus();
-      return;
-    }
-    for (const field of ["program", "theme", "about", "duration"]) {
+    for (const field of ["program", "theme", "about", "duration", "dates"]) {
       const el = document.querySelector(`[data-field="${field}"]`);
       el.textContent = p[field];
       el.dispatchEvent(new Event("input"));
@@ -260,6 +259,7 @@
     const code = document.querySelector('[data-field="code"]');
     code.textContent = code.textContent.replace(/^CHR-[A-Z]{2}-/, p.code);
     code.dispatchEvent(new Event("input"));
+    if (select.value === "other") document.querySelector('[data-field="program"]').focus();
   });
 </script>
 <script src="chronos-fill.js"></script>

@@ -46,6 +46,7 @@ import sys
 import tempfile
 import uuid
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -107,7 +108,7 @@ def run(cmd, heavy=False, **kw):
 # {name here: (the website's file in src/assets/work/, the part of it to show)}:
 # the part is (left, top, right, bottom), as shares of its size; None is all of it.
 WORK = {
-    "e-shara": ("e-shara-1.jpg", None),
+    "e-shara": ("e-shara-1.jpg", (0.105, 0.04, 0.575, 0.93)),
     "landmine-robot": ("landmine-robot-1.jpg", (0.22, 0.25, 0.9, 1)),
     "fpv-drone": ("fpv-drone-1.jpg", (0, 0.03, 1, 0.8)),
     "road-speed-audit": ("road-speed-audit-1.jpg", None),
@@ -866,6 +867,12 @@ def save_docx(doc, name, update_fields=False):
     if update_fields:
         # Word refreshes the contents when the file opens (it asks first).
         doc.settings.element.append(_el("w:updateFields", val="true"))
+    for part in (doc, *(area for s in doc.sections for area in (s.header, s.first_page_header))):
+        for inline in part._element.iter("{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}inline"):
+            for side in "TBLR":  # without these, LibreOffice leaves 3 mm beside a picture
+                inline.set(f"dist{side}", "0")
+    doc.core_properties.created = doc.core_properties.modified = datetime(2027, 1, 1)
+    doc.core_properties.author = NAME
     doc.save(path)
     _embed_fonts(path)
     print("wrote", path.relative_to(ROOT))
@@ -1035,7 +1042,7 @@ def report_docx():
     cover(doc, "Project report", "Report title, in a few words",
           "A subtitle: what the report covers, for whom.",
           [("Prepared by", "Name Surname, Name Surname"), ("For", "Client, course or program"),
-           ("Date", DATE), ("Version", "1.0")], widths=[58, 52, 38, 22])
+           ("Date", DATE), ("Version", "1.0")], widths=[68, 50, 32, 20])
 
     para(doc, "Contents", "Heading 1", before=0, after=14)
     toc(doc, [(1, "Introduction", 3), (1, "Method", 3), (2, "Setup", 3), (2, "Equipment", 3),
@@ -1055,7 +1062,7 @@ def report_docx():
     for item in ["A list for steps or parts.", "Each item a short sentence.", "Numbers with their units: 20 mm, 5 V."]:
         doc.add_paragraph(item, style="List Bullet")
     para(doc, "Equipment", "Heading 2")
-    para(doc, "Figures and tables have captions below them, numbered automatically.")
+    para(doc, "A figure has its caption below it, a table above it; both are numbered automatically.")
 
     fig = doc.add_paragraph()
     fig.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -1072,7 +1079,7 @@ def report_docx():
     cap.paragraph_format.space_before = Pt(10)
     cap.add_run("Table ").bold = True
     _field(cap, "SEQ Table \\* ARABIC", "1", bold=True)
-    cap.add_run(". The lab's equipment (from The space, chronosleb.com).")
+    cap.add_run(". The lab's equipment (from chronosleb.com).")
     data_table(doc, ["Category", "Equipment", "Count"],
                [["Fabrication", "Bambu Lab A1 Combo 3D printers", "3"],
                 ["Electronics", "Soldering stations", "7"],
@@ -1214,7 +1221,7 @@ def spreadsheet():
     # The table to copy: dates, words, amounts in dollars and pounds.
     ws = wb.active
     ws.title = "Table"
-    sheet_head(ws, "Table title", "INTERNAL  ·  WHAT THIS TABLE IS FOR  ·  UPDATED 19 DECEMBER 2026", 8)
+    sheet_head(ws, "Table title", f"Internal. What this table is for. Updated {DATE}", 8)
     ws["F4"] = "LBP per USD"
     ws["F4"].style = "Chronos label"
     ws["F4"].alignment = Alignment(horizontal="right")
@@ -1262,7 +1269,7 @@ def spreadsheet():
 
     # A sample: the lab's equipment, as The space lists it (counts where known).
     ws = wb.create_sheet("Sample")
-    sheet_head(ws, "The lab’s equipment", "Sample, from The space, chronosleb.com", 4)
+    sheet_head(ws, "The lab’s equipment", "A sample: what the lab has, from chronosleb.com", 4)
     head = ["Category", "Equipment", "Count", "Where"]
     rows = [("Fabrication", "Bambu Lab A1 Combo 3D printers", 3), ("Fabrication", "Hand tools & mechanical assembly", None),
             ("Electronics", "Soldering stations", 7), ("Electronics", "Electronics tools & components", None),
@@ -1284,7 +1291,7 @@ def spreadsheet():
 
     # The formats, side by side, for reference.
     ws = wb.create_sheet("Formats")
-    sheet_head(ws, "Formats", "THE CELL STYLES IN THIS FILE: HOME > CELL STYLES", 3)
+    sheet_head(ws, "Formats", "The cell styles in this file: Home > Cell Styles", 3)
     ws.column_dimensions["A"].width = 22
     ws.column_dimensions["B"].width = 24
     ws.column_dimensions["C"].width = 50
@@ -1385,7 +1392,7 @@ def cards():
 
 PRINTS = [
     ("letter.html?blank=1", "letterhead.pdf"),
-    ("certificate.html?name=Maya%20Haddad&code=CHR-PU-2026-SAMPLE", "certificate-sample.pdf"),
+    ("certificate.html?name=Name%20Surname&code=CHR-PU-2027-SAMPLE", "certificate-sample.pdf"),
     ("business-card.html?name=Rami%20Kronbi&title=Robotics%20%26%20Perception%20Engineer",
      "business-card-sample.pdf"),
     ("business-card.html?name=Rami%20Kronbi&title=Robotics%20%26%20Perception%20Engineer&marks=1",
@@ -1440,12 +1447,12 @@ PREVIEWS = [
 
 INVOICE = {  # the preview's example; what it is for is made up
     "kind": "Invoice", "currency": "USD",
-    "fields": {"number": "INV-2027-001", "client": "Client name", "subject": "Speaker grille, 3D printed",
-               "client_details": "Contact person\nStreet, city\nclient@example.com", "due": "15 January 2027",
+    "fields": {"number": "INV-2027-001", "client": "Client name", "subject": "Enclosure, 3D printed",
+               "client_details": "Contact person\nStreet, city\nclient@example.com", "due": "15 January 2027", "paid": "0.00",
                "howto": "Whish: +961 71 170 226 (Chronos)\nCash at the lab"},
     "lines": [
-        {"desc": "Speaker grille, honeycomb, 3D printed", "details": "PETG, black, 4 pieces", "qty": "4", "price": "22.50"},
-        {"desc": "Design and fitting", "details": "CAD from the cabinet measurements", "qty": "2", "price": "35"},
+        {"desc": "Enclosure, 3D printed", "details": "PETG, black, 4 pieces", "qty": "4", "price": "22.50"},
+        {"desc": "Design and fitting", "details": "CAD from your measurements", "qty": "2", "price": "35.00"},
     ],
 }
 

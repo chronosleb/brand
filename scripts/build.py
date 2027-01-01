@@ -188,7 +188,7 @@ TABLE_WIDTH = 2900  # the picture's own units: its table edge is at y = 432,
 KIND = "Lebanese engineering lab and startup incubator"
 STAYED = "This room is full of people who stayed."
 STAYED_2 = ("This room is full of", "people who stayed.")
-STAYED_4 = ("This room", "is full of", "people", "who stayed.")
+STAYED_3 = ("This room is", "full of people", "who stayed.")
 
 
 def title(x, y, size, *lines):
@@ -217,21 +217,21 @@ def wordmark(x, y, width):
 TEMPLATES = {
     # Link previews (Open Graph): websites, WhatsApp, LinkedIn, Slack.
     "link-preview-1200x630": (1200, 630, (0.9, 616, 271), "Chronos link preview",
-        title(46, 408, 118, *STAYED_2) + small(52, 584, 26) + wordmark(976, 548, 176)),
+        title(51, 408, 118, *STAYED_2) + small(52, 584, 26) + wordmark(976, 548, 176)),
     # Square posts: Instagram, LinkedIn, X.
     "social-post-1080x1080": (1080, 1080, (1.085, 795, 260), "Chronos social post",
-        title(54, 540, 132, *STAYED_4) + small(62, 1016, 31) + wordmark(802, 980, 220)),
+        title(60, 566, 150, *STAYED_3) + small(62, 1016, 31) + wordmark(802, 980, 220)),
     # A team member's personal LinkedIn banner. The profile picture covers
     # the bottom-left corner, and already shows the logo.
-    "linkedin-banner-1584x396": (1584, 396, (1.05, 745, 300), "Chronos LinkedIn banner",
-        title(560, 292, 54, STAYED) + small(563, 340, 25)),
+    "linkedin-banner-1584x396": (1584, 396, (1.05, 765, 300), "Chronos LinkedIn banner",
+        title(562, 292, 54, STAYED) + small(563, 340, 25)),
     # GitHub: the org profile banner, and repos' social preview (Settings > Social preview).
     # The banner is shown as small as 450 px wide (a tablet in portrait, a
     # phone), so its text is large.
     "github-banner-1280x400": (1280, 400, (0.9, 90, 350), "Chronos on GitHub",
-        title(46, 262, 92, *STAYED_2) + wordmark(1010, 322, 220)),
+        title(48, 262, 92, *STAYED_2) + wordmark(1010, 322, 220)),
     "github-social-preview-1280x640": (1280, 640, (0.9, 616, 271), "Chronos social preview",
-        title(50, 412, 124, *STAYED_2) + small(56, 590, 27) + wordmark(1040, 556, 184)),
+        title(55, 412, 124, *STAYED_2) + small(56, 590, 27) + wordmark(1040, 556, 184)),
     # LinkedIn company page cover, at the largest size LinkedIn keeps
     # (1584 wide) and exactly its shape (5.9 : 1, as 1128 x 191), so its
     # cropper changes nothing. Shown about 790 px wide on a desktop, with the
@@ -239,16 +239,16 @@ TEMPLATES = {
     # further, to 480 of these pixels (checked 2026-12-26): the text sits to
     # the right of that, large. (linkedin-banner-1584x396 is for personal
     # profiles.)
-    "linkedin-page-cover-1584x268": (1584, 268, (0.967, 762, 366), "Chronos LinkedIn page cover",
-        title(504, 200, 56, STAYED) + small(507, 239, 24)),
+    "linkedin-page-cover-1584x268": (1584, 268, (0.85, 711, 343), "Chronos LinkedIn page cover",
+        title(510, 210, 55, STAYED) + small(511, 247, 24)),
     # X (Twitter) header, at X's size. X shows it about 600 px wide (2.5
     # times smaller), with the round profile picture over the bottom-left. It
     # may crop 60 px off the top and bottom (its help page), or show the
     # header as 5:2 and crop 125 px off each side (seen 2026-12-26, computer
     # and phone): large text, to the right of the picture, inside the middle
     # 380 px and clear of the last 125.
-    "x-header-1500x500": (1500, 500, (1.0, 794, 290), "Chronos X header",
-        title(484, 340, 94, *STAYED_2)),
+    "x-header-1500x500": (1500, 500, (1.0, 815, 304), "Chronos X header",
+        title(486, 326, 94, *STAYED_2)),
     # Facebook page cover, at twice 851 x 315. Facebook also shows it as 16:9
     # and as 2.4:1, keeping the left side (its help page, 2026-12-26): the
     # text sits where a 16:9 crop shows it from the left or from the middle
@@ -258,7 +258,7 @@ TEMPLATES = {
     # YouTube channel banner. Only the middle 1546 x 423 (x 507 to 2053, y 508
     # to 931) shows on every device; TVs show it all.
     "youtube-banner-2560x1440": (2560, 1440, (1.35, 63, 6), "Chronos YouTube banner",
-        title(540, 780, 78, *STAYED_2) + small(544, 902, 31)),
+        title(542, 772, 78, *STAYED_2) + small(544, 909, 35)),
 }
 
 

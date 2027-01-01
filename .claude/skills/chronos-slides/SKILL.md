@@ -26,7 +26,8 @@ HTML deck works next to the template, in `templates/slides/`. Work there,
 then print it to PDF to share (Chrome: `--headless --print-to-pdf`; one
 16:9 slide per page). Don't commit decks to this repo: it holds templates.
 To share the HTML itself, put it in a folder with copies of `fonts/` and
-`logo/svg/` and `red-table.png`, and change `../../` and `../` to `./` in it.
+`logo/svg/` and `red-table.png`, and change `../../` and `../` to `./` in it; its pictures
+(the example loads one from `templates/documents/assets/work/`) go along too.
 
 ## PowerPoint with python-pptx
 
@@ -64,9 +65,9 @@ def red_word(paragraph, word, night=True):
 
 s = add("Night · Title and text")
 p = s.shapes.title.text_frame.paragraphs[0]
-p.text = "From your idea to a "
-red_word(p, "product")
-p.add_run().text = "."
+p.text = "From "
+red_word(p, "your idea")
+p.add_run().text = " to a product."
 s.placeholders[1].text = "The lab is a working environment for electronics, design, fabrication and assembly."
 prs.save("deck.pptx")
 ```

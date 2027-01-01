@@ -26,4 +26,5 @@ The full licence texts are next to the fonts:
 [`OFL-Figtree.txt`](OFL-Figtree.txt) (from the same Fontsource packages).
 
 Newsreader, Space Grotesk and DM Mono were here until January 2027. The website
-no longer loads them, and they aren't the brand's type: don't use them.
+no longer loads them, and they aren't the brand's type: don't use them. Two of
+their licence texts stay, because [`LICENSE`](../LICENSE) names them.
