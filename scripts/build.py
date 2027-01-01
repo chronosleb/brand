@@ -6,16 +6,19 @@ Sources (edit these):
   logo/svg/chronos-wordmark-red.svg, logo/svg/chronos-mark-red.svg
   colours/colours.json (the team's palette)
   fonts/*.woff2
+  templates/red-table.png, the picture under the words (README.md says
+  how it was made)
   the template designs, in TEMPLATES below
 
 Generated (don't edit by hand; they're overwritten):
-  logo/svg/*-white.svg, *-black.svg; logo/png/; logo/icons/
+  logo/svg/*-white.svg, *-black.svg, *-cream.svg; logo/png/; logo/icons/
   colours/colours.css
-  templates/*.svg, templates/*.png (each in a dark and a light look)
+  templates/NAME-WIDTHxHEIGHT.svg and .png
 
 Needs: rsvg-convert (librsvg), and Python 3 with Pillow, fontTools and brotli.
 """
 
+import base64
 import io
 import json
 import os
@@ -33,6 +36,7 @@ LOGO = ROOT / "logo"
 COLOURS = json.loads((ROOT / "colours" / "colours.json").read_text())
 C = {k: v["hex"] for k, v in COLOURS["colours"].items()}
 RED = C["red"]  # Chronos Red: the logo and buttons
+CREAM = C["cream"]  # the words and the logo on the red table
 
 
 def write(path, text):
@@ -47,11 +51,8 @@ def write(path, text):
 FONTS = [
     # (file, family, {axis: value}, weight, style)
     ("bricolage-grotesque-latin.woff2", "Bricolage Grotesque", {"wght": 800, "opsz": 96}, 800, "ExtraBold"),
-    ("figtree-latin.woff2", "Figtree", {"wght": 500}, 500, "Medium"),
-    ("figtree-latin.woff2", "Figtree", {"wght": 700}, 700, "Bold"),
-    ("figtree-latin.woff2", "Figtree", {"wght": 800}, 800, "ExtraBold"),
+    ("figtree-latin.woff2", "Figtree", {"wght": 600}, 600, "SemiBold"),
 ]
-STATIC = {}  # (family, weight) -> the static TTF, for measuring text
 
 
 def font_env(tmp):
@@ -70,23 +71,13 @@ def font_env(tmp):
         name.setName(f"{family} {style}", 4, 3, 1, 0x409)
         name.setName(f"{family.replace(' ', '')}-{style}", 6, 3, 1, 0x409)
         font["OS/2"].usWeightClass = weight
-        path = ttf / f"{family.replace(' ', '-').lower()}-{weight}.ttf"
-        font.save(path)
-        STATIC[(family, weight)] = TTFont(path)
+        font.save(ttf / f"{family.replace(' ', '-').lower()}-{weight}.ttf")
     conf = Path(tmp) / "fonts.conf"
     conf.write_text(
         '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>'
         f"<dir>{ttf}</dir><cachedir>{tmp}/cache</cachedir></fontconfig>"
     )
     return {**os.environ, "FONTCONFIG_FILE": str(conf)}
-
-
-def text_width(text, family, weight, size, spacing=0.0):
-    """The advance width of a line of text, in px (kerning left out)."""
-    font = STATIC[(family, weight)]
-    cmap, hmtx = font.getBestCmap(), font["hmtx"]
-    units = sum(hmtx[cmap[ord(ch)]][0] for ch in text)
-    return units * size / font["head"].unitsPerEm + spacing * len(text)
 
 
 def render(svg_text, env, width=None, height=None):
@@ -115,7 +106,7 @@ def logo_parts(name):
 def logos(env):
     for name in ["wordmark", "mark"]:
         svg, w, h, _ = logo_parts(name)
-        variants = {"red": RED, "white": "#ffffff", "black": "#000000"}
+        variants = {"red": RED, "white": "#ffffff", "black": "#000000", "cream": CREAM}
         for colour, value in variants.items():
             text = svg.replace(f'fill="{RED}"', f'fill="{value}"')
             if colour != "red":
@@ -185,135 +176,62 @@ def colours_css():
 
 
 # --- Templates -------------------------------------------------------------
-# The website's look (the redesign), in each of its two looks: a label in
-# Figtree capitals after a Chronos Red square, and the homepage's headline,
-# "Build it here", in Bricolage Grotesque, white on a red box (the website's
-# red ground, #9c3231, in both looks). Dark: Night's background and the white
-# wordmark, as on the navbar. Light: Day's background and the red wordmark
-# (6.0:1 there). The words are the website's own (src/data/identity.js and the
-# homepage): templates don't invent taglines.
+# The website's first screen: the long red table seen from above, with only the
+# people on its far side, and the words lying on the red. The words are the
+# website's own (src/data/identity.js and the table on its homepage): templates
+# don't invent taglines. There is one look, as on the website: no light and
+# dark pair.
 
-LOOKS = {
-    # name suffix: colours
-    "": dict(ground=C["night-background"], text=C["night-text"], muted=C["night-muted"],
-             rule=C["night-border"], logo="#ffffff", box=C["night-red-deep"], gear=0.9, faint=0.14),
-    "-light": dict(ground=C["day-background"], text=C["day-text"], muted=C["day-muted"],
-                   rule=C["day-border"], logo=RED, box=C["day-red-text"], gear=1.0, faint=0.08),
-}
-LOOK = LOOKS[""]  # the look being drawn; templates() sets it
-LABEL = "LEBANESE ENGINEERING LAB AND STARTUP INCUBATOR"
-PURPOSE = "Accumulating time and effort into a productive society."
-DOMAIN = "chronosleb.com"
-HEADLINE = "Build it here"
+TABLE = ROOT / "templates" / "red-table.png"
+TABLE_WIDTH = 2900  # the picture's own units: its table edge is at y = 432,
+#                     the drawing on the table spans 1048-1264 x 478-610
+KIND = "Lebanese engineering lab and startup incubator"
+STAYED = "This room is full of people who stayed."
+STAYED_2 = ("This room is full of", "people who stayed.")
+STAYED_4 = ("This room", "is full of", "people", "who stayed.")
+
+
+def title(x, y, size, *lines):
+    """A headline: Bricolage Grotesque, extra bold, tight, in cream; y is the
+    first line's baseline."""
+    return "".join(
+        f'<text x="{x}" y="{y + i * size * 0.93:.1f}" font-family="Bricolage Grotesque" font-weight="800" '
+        f'font-size="{size}" letter-spacing="{-0.033 * size:.2f}" fill="{CREAM}" xml:space="preserve">{line}</text>'
+        for i, line in enumerate(lines)
+    )
+
+
+def small(x, y, size, text=KIND):
+    """A line of Figtree under it; y is the baseline."""
+    return f'<text x="{x}" y="{y}" font-family="Figtree" font-weight="600" font-size="{size}" fill="{CREAM}">{text}</text>'
 
 
 def wordmark(x, y, width):
-    _, w, h, d = logo_parts("wordmark")
-    s = width / w
-    return f'<path transform="translate({x} {y}) scale({s:.5f})" fill="{LOOK["logo"]}" fill-rule="evenodd" d="{d}"/>'
+    _, w, _, d = logo_parts("wordmark")
+    return f'<path transform="translate({x} {y}) scale({width / w:.5f})" fill="{CREAM}" fill-rule="evenodd" d="{d}"/>'
 
 
-def mark(cx, cy, height, colour=RED, faint=False):
-    """The gear beside a headline (a touch softer on Night), or with
-    faint=True a large, faint background shape."""
-    _, w, h, d = logo_parts("mark")
-    s = height / h
-    opacity = LOOK["faint"] if faint else LOOK["gear"]
-    return (
-        f'<path transform="translate({cx - w * s / 2:.1f} {cy - height / 2:.1f}) scale({s:.5f})" '
-        f'fill="{colour}" fill-opacity="{opacity}" fill-rule="evenodd" d="{d}"/>'
-    )
-
-
-def label(x, y, size, text=LABEL):
-    """A small red square, then the label in spaced Figtree capitals; y is the baseline."""
-    return (
-        f'<rect x="{x}" y="{y - size * 0.72:.1f}" width="{size * 0.62:.1f}" height="{size * 0.62:.1f}" fill="{RED}"/>'
-        f'<text x="{x + size * 1.25:.1f}" y="{y}" font-family="Figtree" font-weight="800" font-size="{size}" '
-        f'letter-spacing="{size * 0.12:.2f}" fill="{LOOK["muted"]}">{text}</text>'
-    )
-
-
-def headline(x, y, size, lines=(HEADLINE,)):
-    """The headline as the homepage sets it: each line white on its own red
-    box (padding 0.06em 0.34em 0.12em, tracking -0.035em). x, y is the top
-    left of the first box; each further line's box sits a little under the
-    last one's."""
-    out = []
-    spacing = -0.035 * size
-    pad_x, pad_top, pad_bottom = 0.34 * size, 0.06 * size, 0.12 * size
-    # Bricolage's capitals and ascenders reach about 0.78em above the baseline.
-    line_h = pad_top + size * 0.98 + pad_bottom
-    for i, line in enumerate(lines):
-        top = y + i * (line_h + 0.1 * size)
-        width = text_width(line, "Bricolage Grotesque", 800, size, spacing) - spacing + 2 * pad_x
-        baseline = top + pad_top + size * 0.80
-        out.append(
-            f'<rect x="{x}" y="{top:.1f}" width="{width:.1f}" height="{line_h:.1f}" fill="{LOOK["box"]}"/>'
-            f'<text x="{x + pad_x:.1f}" y="{baseline:.1f}" font-family="Bricolage Grotesque" font-weight="800" '
-            f'font-size="{size}" letter-spacing="{spacing:.2f}" fill="#ffffff" xml:space="preserve">{line}</text>'
-        )
-    return "".join(out)
-
-
-def page(w, h, body, title):
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
-        f"<title>{title}</title>"
-        f'<rect width="{w}" height="{h}" fill="{LOOK["ground"]}"/>{body}</svg>\n'
-    )
-
-
-def footer(x, y, size, w):
-    """A rule, the address on the left and the purpose on the right; y is the baseline."""
-    return (
-        f'<path d="M{x} {y - size * 2.1:.0f}H{w - x}" stroke="{LOOK["rule"]}" stroke-width="2"/>'
-        f'<text x="{x}" y="{y}" font-family="Figtree" font-weight="700" font-size="{size}" fill="{LOOK["text"]}">{DOMAIN}</text>'
-        f'<text x="{w - x}" y="{y}" text-anchor="end" font-family="Figtree" font-weight="500" font-size="{size}" '
-        f'fill="{LOOK["muted"]}">{PURPOSE}</text>'
-    )
-
-
+# name: (width, height, (scale, left, top) of the picture, title, words).
+# The scale is output pixels per unit of the picture; left and top say which
+# point of it sits in the corner.
 TEMPLATES = {
     # Link previews (Open Graph): websites, WhatsApp, LinkedIn, Slack.
-    "link-preview-1200x630": lambda: page(
-        1200, 630,
-        mark(1010, 250, 300) + wordmark(72, 64, 220) + label(72, 236, 18)
-        + headline(72, 300, 118)
-        + footer(72, 572, 20, 1200),
-        "Chronos link preview",
-    ),
+    "link-preview-1200x630": (1200, 630, (0.9, 616, 271), "Chronos link preview",
+        title(46, 408, 118, *STAYED_2) + small(52, 584, 26) + wordmark(976, 548, 176)),
     # Square posts: Instagram, LinkedIn, X.
-    "social-post-1080x1080": lambda: page(
-        1080, 1080,
-        mark(1010, 690, 520, faint=True) + wordmark(80, 80, 280) + label(80, 420, 24)
-        + headline(80, 460, 150)
-        + footer(80, 1000, 22, 1080),
-        "Chronos social post",
-    ),
+    "social-post-1080x1080": (1080, 1080, (1.085, 795, 260), "Chronos social post",
+        title(54, 540, 132, *STAYED_4) + small(62, 1016, 31) + wordmark(802, 980, 220)),
     # A team member's personal LinkedIn banner. The profile picture covers
     # the bottom-left corner, and already shows the logo.
-    "linkedin-banner-1584x396": lambda: page(
-        1584, 396,
-        label(560, 150, 20) + headline(560, 190, 104),
-        "Chronos LinkedIn banner",
-    ),
+    "linkedin-banner-1584x396": (1584, 396, (1.05, 745, 300), "Chronos LinkedIn banner",
+        title(560, 292, 54, STAYED) + small(563, 340, 25)),
     # GitHub: the org profile banner, and repos' social preview (Settings > Social preview).
     # The banner is shown as small as 450 px wide (a tablet in portrait, a
     # phone), so its text is large.
-    "github-banner-1280x400": lambda: page(
-        1280, 400,
-        mark(1100, 200, 250) + wordmark(72, 56, 380) + label(72, 214, 22)
-        + headline(72, 248, 100),
-        "Chronos on GitHub",
-    ),
-    "github-social-preview-1280x640": lambda: page(
-        1280, 640,
-        mark(1060, 260, 330) + wordmark(80, 72, 300) + label(80, 250, 20)
-        + headline(80, 300, 128)
-        + footer(80, 590, 20, 1280),
-        "Chronos social preview",
-    ),
+    "github-banner-1280x400": (1280, 400, (0.9, 90, 350), "Chronos on GitHub",
+        title(46, 262, 92, *STAYED_2) + wordmark(1010, 322, 220)),
+    "github-social-preview-1280x640": (1280, 640, (0.9, 616, 271), "Chronos social preview",
+        title(50, 412, 124, *STAYED_2) + small(56, 590, 27) + wordmark(1040, 556, 184)),
     # LinkedIn company page cover, at the largest size LinkedIn keeps
     # (1584 wide) and exactly its shape (5.9 : 1, as 1128 x 191), so its
     # cropper changes nothing. Shown about 790 px wide on a desktop, with the
@@ -321,54 +239,52 @@ TEMPLATES = {
     # further, to 480 of these pixels (checked 2026-12-26): the text sits to
     # the right of that, large. (linkedin-banner-1584x396 is for personal
     # profiles.)
-    "linkedin-page-cover-1584x268": lambda: page(
-        1584, 268,
-        label(504, 70, 24) + headline(504, 96, 112),
-        "Chronos LinkedIn page cover",
-    ),
+    "linkedin-page-cover-1584x268": (1584, 268, (0.967, 762, 366), "Chronos LinkedIn page cover",
+        title(504, 200, 56, STAYED) + small(507, 239, 24)),
     # X (Twitter) header, at X's size. X shows it about 600 px wide (2.5
     # times smaller), with the round profile picture over the bottom-left. It
     # may crop 60 px off the top and bottom (its help page), or show the
     # header as 5:2 and crop 125 px off each side (seen 2026-12-26, computer
     # and phone): large text, to the right of the picture, inside the middle
     # 380 px and clear of the last 125.
-    "x-header-1500x500": lambda: page(
-        1500, 500,
-        label(484, 156, 24) + headline(484, 190, 148),
-        "Chronos X header",
-    ),
+    "x-header-1500x500": (1500, 500, (1.0, 794, 290), "Chronos X header",
+        title(484, 340, 94, *STAYED_2)),
     # Facebook page cover, at twice 851 x 315. Facebook also shows it as 16:9
     # and as 2.4:1, keeping the left side (its help page, 2026-12-26): the
     # text sits where a 16:9 crop shows it from the left or from the middle
     # (291 to 1120), above the profile picture.
-    "facebook-cover-1702x630": lambda: page(
-        1702, 630,
-        label(330, 210, 22) + headline(330, 246, 136),
-        "Chronos Facebook cover",
-    ),
-    # YouTube channel banner. Only the middle 1546 x 423 shows on every
-    # device; TVs show it all, where the large faint gear appears.
-    "youtube-banner-2560x1440": lambda: page(
-        2560, 1440,
-        mark(2280, 720, 980, faint=True)
-        + label(560, 616, 30) + headline(560, 660, 150),
-        "Chronos YouTube banner",
-    ),
+    "facebook-cover-1702x630": (1702, 630, (1.15, 57, 275), "Chronos Facebook cover",
+        title(330, 400, 92, *STAYED_2)),
+    # YouTube channel banner. Only the middle 1546 x 423 (x 507 to 2053, y 508
+    # to 931) shows on every device; TVs show it all.
+    "youtube-banner-2560x1440": (2560, 1440, (1.35, 63, 6), "Chronos YouTube banner",
+        title(540, 780, 78, *STAYED_2) + small(544, 902, 31)),
 }
 
 
+def picture(w, h, place, scale=1.0):
+    """The part of the red table a template shows, at its own size times scale."""
+    with Image.open(TABLE) as table:
+        k = table.width / TABLE_WIDTH
+        s, left, top = place
+        box = [left * k, top * k, (left + w / s) * k, (top + h / s) * k]
+        return table.convert("RGB").resize((round(w * scale), round(h * scale)), Image.LANCZOS, box=box)
+
+
 def templates(env):
-    """Each template in both looks: name.svg/png (dark), name-light.svg/png."""
-    global LOOK
-    for suffix, look in LOOKS.items():
-        LOOK = look
-        for name, make in TEMPLATES.items():
-            svg = make()
-            if suffix:
-                svg = svg.replace("</title>", " (light)</title>", 1)
-            write(ROOT / "templates" / f"{name}{suffix}.svg", svg)
-            save_png(render(svg, env), ROOT / "templates" / f"{name}{suffix}.png")
-    LOOK = LOOKS[""]
+    """Each template as name.svg (the picture inside it, the words as text)
+    and name.png."""
+    for name, (w, h, place, label, words) in TEMPLATES.items():
+        start = f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><title>{label}</title>'
+        jpeg = io.BytesIO()
+        picture(w, h, place).save(jpeg, "JPEG", quality=86, subsampling=0, optimize=True)
+        data = base64.b64encode(jpeg.getvalue()).decode()
+        write(ROOT / "templates" / f"{name}.svg",
+              f'{start}<image width="{w}" height="{h}" href="data:image/jpeg;base64,{data}"/>{words}</svg>\n')
+        # The PNG takes the picture from its source, not from the SVG's JPEG.
+        image = picture(w, h, place).convert("RGBA")
+        image.alpha_composite(render(f"{start}{words}</svg>", env))
+        save_png(image.convert("RGB").quantize(256, dither=Image.Dither.NONE), ROOT / "templates" / f"{name}.png")
 
 
 def main():
